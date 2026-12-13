@@ -7,52 +7,58 @@ def write_jsonl(path, rows):
     path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
 
 
-def make_instruction(identifier, prompt, response):
+def make_instruction(identifier, prompt, response, language):
     return {
-        "id": identifier, "language": "english", "instruction": prompt, "response": response,
+        "id": identifier, "language": language, "instruction": prompt, "response": response,
         "source": "test source", "license": "test license", "permission_confirmed": True,
         "review_status": "approved",
     }
 
 
-def make_benchmark(identifier, prompt, expected):
+def make_benchmark(identifier, prompt, expected, language, category):
     return {
-        "id": identifier, "language": "english", "prompt": prompt, "expected": expected,
-        "category": "general", "review_status": "approved",
+        "id": identifier, "language": language, "prompt": prompt, "expected": expected,
+        "category": category, "review_status": "approved",
     }
 
 
+def reviewed_fixture():
+    instructions = [
+        make_instruction(f"{lang}{i}", f"Instruction about topic {i}", f"Response number {i}", lang)
+        for lang in ("english", "khmer") for i in range(20)
+    ]
+    benchmark = [
+        make_benchmark(
+            f"{lang}{i}", f"Question on unrelated subject {i}", f"Answer on separate matter {i}",
+            lang, ("math", "translation", "logic", "science")[i % 4],
+        )
+        for lang in ("english", "khmer") for i in range(10)
+    ]
+    return instructions, benchmark
+
+
 def test_training_gate_blocks_possible_benchmark_overlap(tmp_path):
-    instructions = tmp_path / "instructions.jsonl"
-    benchmark = tmp_path / "benchmark.jsonl"
-    instruction_rows = [
-        make_instruction(f"i{i}", f"Instruction about topic {i}", f"Response number {i}")
-        for i in range(20)
-    ]
-    benchmark_rows = [
-        make_benchmark(f"b{i}", f"Question about topic {i}", f"Expected answer {i}")
-        for i in range(10)
-    ]
-    benchmark_rows[0] = make_benchmark("b0", instruction_rows[0]["instruction"], instruction_rows[0]["response"])
-    write_jsonl(instructions, instruction_rows)
-    write_jsonl(benchmark, benchmark_rows)
-    data_report, overlap_report, blockers = verify_training_readiness(instructions, benchmark)
+    instructions_path = tmp_path / "instructions.jsonl"
+    benchmark_path = tmp_path / "benchmark.jsonl"
+    instructions, benchmark = reviewed_fixture()
+    benchmark[0] = make_benchmark(
+        "english0", instructions[0]["instruction"], instructions[0]["response"], "english", "math"
+    )
+    write_jsonl(instructions_path, instructions)
+    write_jsonl(benchmark_path, benchmark)
+    data_report, overlap_report, blockers = verify_training_readiness(instructions_path, benchmark_path)
     assert data_report["training_ready"] is True
+    assert data_report["benchmark_ready"] is True
     assert overlap_report["candidate_pair_count"] >= 1
     assert any("overlap" in item for item in blockers)
 
 
 def test_training_gate_passes_when_reviewed_data_is_independent(tmp_path):
-    instructions = tmp_path / "instructions.jsonl"
-    benchmark = tmp_path / "benchmark.jsonl"
-    write_jsonl(instructions, [
-        make_instruction(f"i{i}", f"Explain unique concept {i}", f"Response about unique concept {i}")
-        for i in range(20)
-    ])
-    write_jsonl(benchmark, [
-        make_benchmark(f"b{i}", f"Question on unrelated subject {i}", f"Answer on separate matter {i}")
-        for i in range(10)
-    ])
-    _, overlap_report, blockers = verify_training_readiness(instructions, benchmark)
+    instructions_path = tmp_path / "instructions.jsonl"
+    benchmark_path = tmp_path / "benchmark.jsonl"
+    instructions, benchmark = reviewed_fixture()
+    write_jsonl(instructions_path, instructions)
+    write_jsonl(benchmark_path, benchmark)
+    _, overlap_report, blockers = verify_training_readiness(instructions_path, benchmark_path)
     assert overlap_report["candidate_pair_count"] == 0
     assert blockers == []
