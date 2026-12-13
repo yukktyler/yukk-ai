@@ -12,7 +12,7 @@ A capable general-purpose assistant comparable to large commercial models cannot
 
 ## Current milestone: Foundation
 
-- [x] Corpus-fitted Unicode code-point tokenizer (one token per Unicode code point; starter tokenizer, not subword)
+- [x] Corpus-fitted Unicode code-point tokenizer with explicit EOS response boundary (starter tokenizer, not subword)
 - [x] Decoder-only Transformer with causal self-attention
 - [x] Language-model training from random initialization
 - [x] Checkpoint save/load and text generation
@@ -85,7 +85,7 @@ python train_sft.py \
   --checkpoint checkpoints/yukk_sft.pt
 ```
 
-SFT loads the base checkpoint and verifies that its model configuration matches. It masks prompt tokens from the loss and trains on response tokens only. If no base checkpoint exists, explicitly use `--pretrained-checkpoint ""` to start from random weights; this is not recommended as a substitute for pretraining. The Unicode code-point tokenizer and 256-token context are still starter-scale. Unknown code points map to UNK; keep examples within the context window. The script reports validation loss, stores training provenance, and writes both the final checkpoint and `checkpoints/yukk_sft_best.pt` (lowest validation loss).
+SFT loads the base checkpoint and verifies that its model configuration matches. It masks prompt tokens from the loss and trains on response tokens only. If no base checkpoint exists, explicitly use `--pretrained-checkpoint ""` to start from random weights; this is not recommended as a substitute for pretraining. The Unicode code-point tokenizer and 256-token context are still starter-scale; the current tokenizer version also reserves a dedicated EOS token for response termination. Unknown code points map to UNK; keep examples within the context window. The script reports validation loss, stores training provenance, and writes both the final checkpoint and `checkpoints/yukk_sft_best.pt` (lowest validation loss).
 
 Generate from the fine-tuned checkpoint:
 
@@ -111,7 +111,7 @@ Run the structural and readiness audit before expanding or training on data:
 python scripts/audit_dataset.py
 ```
 
-The report is written to `reports/data_quality.json`. It checks bilingual counts, benchmark category coverage, duplicate benchmark prompts, and explicit review status. Current v1+v2 data is expected to report `needs_review`: the 56 instruction examples and 28 benchmark cases have not yet been independently reviewed. See `docs/DATA_REVIEW.md` before marking records approved. The audit cannot verify truth, legal permissions, or the quality of a review. The manual `YUKK AI gated training` GitHub Actions workflow refuses to train until both data gates pass; it then pretrains, fine-tunes, runs the benchmark, and uploads checkpoint artifacts. The first run completed (300 pretraining steps and 200 SFT steps), but scored 0/28 exact matches (0%); therefore the runtime keeps generative inference disabled by default and uses retrieval preview. This small benchmark is only a regression check, not a general intelligence score.
+The report is written to `reports/data_quality.json`. It checks bilingual counts, benchmark category coverage, duplicate benchmark prompts, and explicit review status. Current v1+v2 data is expected to report `needs_review`: the 56 instruction examples and 28 benchmark cases have not yet been independently reviewed. See `docs/DATA_REVIEW.md` before marking records approved. The audit cannot verify truth, legal permissions, or the quality of a review. The manual `YUKK AI gated training` GitHub Actions workflow refuses to train until both data gates pass; it then pretrains, fine-tunes, runs the benchmark, and uploads checkpoint artifacts. The latest run completed (1,000 pretraining steps and 500 SFT steps) and produced checkpoints, but scored 0/28 exact matches (0%). A follow-up code update adds a dedicated EOS token and stops generation at that boundary; it requires a fresh training run. Therefore the runtime keeps generative inference disabled by default and uses retrieval preview. This small benchmark is only a regression check, not a general intelligence score.
 
 ## Tests
 
