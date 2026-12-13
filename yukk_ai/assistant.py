@@ -40,7 +40,11 @@ class YukkAssistant:
         self.knowledge=RetrievalKnowledge(instructions)
         self.checkpoint_path=Path(checkpoint or os.getenv("YUKK_CHECKPOINT","checkpoints/yukk_sft_best.pt"))
         self.model=None; self.config=None; self.device="cpu"; self.model_error=None
-        if self.checkpoint_path.is_file(): self._load_model()
+        # The first trained checkpoint scored 0/28 on the frozen exact-match benchmark.
+        # Keep generative inference disabled unless a developer explicitly opts in
+        # after reviewing a new benchmark report.
+        self.generative_enabled=os.getenv("YUKK_ENABLE_GENERATIVE_MODEL","").strip().lower() in {"1","true","yes"}
+        if self.checkpoint_path.is_file() and self.generative_enabled: self._load_model()
     def _load_model(self):
         try:
             import torch
@@ -55,7 +59,8 @@ class YukkAssistant:
             self.model=None; self.model_error=str(exc)
     def health(self):
         ready=self.model is not None
-        return {"ok":True,"name":"YUKK AI","model_ready":ready,"model_type":"yukk_transformer" if ready else "retrieval_preview","checkpoint":str(self.checkpoint_path) if ready else None,"device":self.device,"knowledge_examples":len(self.knowledge.rows),"warning":None if ready else "No trained checkpoint is installed; responses use retrieval, not generative model inference."}
+        available=self.checkpoint_path.is_file()
+        return {"ok":True,"name":"YUKK AI","model_ready":ready,"model_available":available,"generative_enabled":self.generative_enabled,"model_type":"yukk_transformer" if ready else "retrieval_preview","checkpoint":str(self.checkpoint_path) if ready else None,"device":self.device,"knowledge_examples":len(self.knowledge.rows),"warning":None if ready else ("A checkpoint exists but generative inference is disabled pending benchmark improvement." if available else "No trained checkpoint is installed; responses use retrieval, not generative model inference.")}
     def chat(self,message: str,language: str|None=None,max_new_tokens: int=100):
         message=message.strip()
         if not message: raise ValueError("Message cannot be empty.")
@@ -63,7 +68,7 @@ class YukkAssistant:
         if language not in {None,"khmer","english"}: raise ValueError("language must be khmer, english, or omitted.")
         if self.model is None:
             result=self.knowledge.answer(message,language)
-            result.update({"model_ready":False,"notice":"Retrieval preview only; no trained YUKK Transformer checkpoint is installed."})
+            result.update({"model_ready":False,"notice":"Verified retrieval mode. Generative inference remains disabled until the model passes a stronger bilingual benchmark."})
             return result
         import torch
         tokenizer=ByteTokenizer()
