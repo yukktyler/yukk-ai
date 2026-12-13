@@ -137,3 +137,10 @@ def test_pretraining_evaluation_rejects_short_data():
     model = YukkLanguageModel(config)
     with pytest.raises(ValueError, match="at least 9 tokens"):
         estimate_loss(model, torch.arange(8), torch.arange(20), config, 2, "cpu", 2)
+
+
+def test_pretraining_tokenizer_fits_training_text_only():
+    from train import fit_training_tokenizer
+    tokenizer = fit_training_tokenizer("hello សួស្តី")
+    assert tokenizer.encode("hello")
+    assert tokenizer.encode("🙂") == [UnicodeTokenizer.UNK_ID]
