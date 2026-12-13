@@ -1,0 +1,24 @@
+{
+  "name": "YUKK AI",
+  "short_name": "YUKK AI",
+  "description": "Khmer and English AI research preview",
+  "lang": "km",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#07110e",
+  "theme_color": "#07110e",
+  "categories": [
+    "education",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
