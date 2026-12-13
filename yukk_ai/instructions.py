@@ -72,24 +72,44 @@ def split_instruction_examples(examples: list[dict[str, str]], validation_ratio:
         raise ValueError("Need at least 2 distinct sources for a source-level train/validation split.")
 
     rng = random.Random(seed)
-    validation_count = min(max(1, round(len(sources) * validation_ratio)), len(sources) - 1)
-    # Retry deterministic source permutations until both partitions retain both languages.
+    target_validation_size = len(examples) * validation_ratio
+    best_partition = None
+    best_distance = float("inf")
+    # Greedy source-group subset search. Repeated seeded orderings approximate the
+    # requested row ratio while never splitting a provenance source across sets.
     for _ in range(1000):
         shuffled = sources.copy()
         rng.shuffle(shuffled)
-        validation_sources = set(shuffled[:validation_count])
-        train_sources = set(shuffled[validation_count:])
+        validation_sources: set[str] = set()
+        validation_size = 0
+        for source in shuffled:
+            proposed_size = validation_size + len(by_source[source])
+            if not validation_sources or abs(proposed_size - target_validation_size) < abs(
+                validation_size - target_validation_size
+            ):
+                validation_sources.add(source)
+                validation_size = proposed_size
+        train_sources = set(sources) - validation_sources
+        if not train_sources:
+            continue
         train = [item for source in sorted(train_sources) for item in by_source[source]]
         validation = [item for source in sorted(validation_sources) for item in by_source[source]]
-        if all(any(item["language"] == language for item in part)
-               for language in LANGUAGES for part in (train, validation)):
-            rng.shuffle(train)
-            rng.shuffle(validation)
-            return train, validation
-    raise ValueError(
-        "Could not create a source-level split containing both languages in train and validation; "
-        "add more balanced provenance sources or adjust the dataset."
-    )
+        if not all(any(item["language"] == language for item in part)
+                   for language in LANGUAGES for part in (train, validation)):
+            continue
+        distance = abs(len(validation) - target_validation_size)
+        if distance < best_distance:
+            best_distance = distance
+            best_partition = (train, validation)
+    if best_partition is None:
+        raise ValueError(
+            "Could not create a source-level split containing both languages in train and validation; "
+            "add more balanced provenance sources or adjust the dataset."
+        )
+    train, validation = best_partition
+    rng.shuffle(train)
+    rng.shuffle(validation)
+    return train, validation
 
 
 def prepare_instructions(manifest_path, output_dir, validation_ratio=0.1, seed=42):
@@ -104,6 +124,7 @@ def prepare_instructions(manifest_path, output_dir, validation_ratio=0.1, seed=4
     report = {
         "seed": seed,
         "validation_ratio": validation_ratio,
+        "actual_validation_ratio": len(validation) / len(examples),
         "split_method": "source_group",
         "train_sources": sorted({x["source"] for x in train}),
         "validation_sources": sorted({x["source"] for x in validation}),
