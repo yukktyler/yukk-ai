@@ -22,6 +22,8 @@ A capable general-purpose assistant comparable to large commercial models cannot
 - [x] Original Khmer + English seed corpus v1 with provenance manifest
 - [x] Bilingual instruction/response seed set (16 examples)
 - [x] Starter bilingual regression benchmark (8 cases)
+- [x] Automated bilingual dataset quality/readiness audit
+- [x] Human review workflow and separate training/benchmark approval gates
 - [ ] Larger independently reviewed corpus and capability benchmark
 - [ ] Conversation memory and safe tool layer
 - [ ] Web, mobile, desktop, and voice interfaces
@@ -87,6 +89,16 @@ python evaluate_benchmark.py --checkpoint checkpoints/yukk_sft_best.pt --data da
 
 The runner reports exact-match accuracy overall, by language, and by category, plus per-case outputs. Exact match is intentionally strict and is only a small regression benchmark—not a measure of general intelligence. Do not treat scores on placeholder or tiny datasets as evidence of broad capability.
 
+## Dataset quality and human review
+
+Run the structural and readiness audit before expanding or training on data:
+
+```bash
+python scripts/audit_dataset.py
+```
+
+The report is written to `reports/data_quality.json`. It checks bilingual counts, benchmark category coverage, duplicate benchmark prompts, and explicit review status. The current v1 data is expected to report `needs_review`: only 8 instructions per language and 4 benchmark cases per language are present, and none are marked as independently human-reviewed. This is an honest gate, not a CI failure. See `docs/DATA_REVIEW.md` before marking records approved. The audit cannot verify truth, legal permissions, or the quality of a review.
+
 ## Tests
 
 ```bash
@@ -107,6 +119,8 @@ GitHub Actions runs the test suite on pushes and pull requests to `main`.
 - `data/manifest.json`: corpus provenance metadata
 - `data/instructions.jsonl`: bilingual instruction/response seed data
 - `data/benchmark.jsonl`: starter frozen benchmark
+- `yukk_ai/data_quality.py` and `scripts/audit_dataset.py`: dataset audit and readiness report
+- `docs/DATA_REVIEW.md`: manual review checklist and approval policy
 - `scripts/`: data preparation and validation tools
 - `tests/`: automated tests
 - `docs/SELF_IMPROVEMENT.md`: safe, human-reviewed improvement workflow
