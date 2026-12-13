@@ -9,7 +9,7 @@ The repository includes an original, small seed set created specifically for the
 - `raw/english/english-v1-foundations.txt`
 - `raw/english/english-v1-practical.txt`
 - `manifest.json`: source, language, permission basis, and document metadata.
-- `instructions.jsonl`: 16 bilingual instruction/response examples (8 per language).
+- `instructions.jsonl`: 56 bilingual instruction/response examples (28 per language).
 - `benchmark.jsonl`: 28 regression cases (14 per language) across math, translation, reasoning, logic, science, computing, safety, writing, and everyday tasks.
 
 ## Dataset v2 expansion
@@ -30,7 +30,7 @@ The seed text is original project-generated material, not scraped third-party te
 
 Every future source must declare its language, exact license or permission basis, source, and `permission_confirmed: true` only after a human verifies model-training permission. The pipeline checks declared metadata and file handling; it cannot independently verify legal claims or factual quality. Do not use private chats, personal data, credentials, or copyrighted material without appropriate permission.
 
-## Prepare the v1 base corpus
+## Prepare the v1+v2 base corpus
 
 ```bash
 python scripts/prepare_dataset.py --manifest data/manifest.json
@@ -38,7 +38,7 @@ python scripts/validate_corpus.py --data data/processed/train.txt
 python scripts/validate_corpus.py --data data/processed/validation.txt
 ```
 
-The split is document-level and preserves both languages in train and validation sets. Each language currently has only one training document and one validation document, so this is a smoke-test dataset, not a statistically robust corpus.
+The split is document-level and preserves both languages in train and validation sets. With the current eight documents, each language has three training documents and one validation document. This is still a tiny smoke-test dataset, not a statistically robust corpus.
 
 ## Prepare bilingual instruction / response data
 
