@@ -92,6 +92,7 @@ def test_pretrained_checkpoint_initialization(tmp_path):
     for key, value in source.state_dict().items():
         assert torch.equal(value, loaded.state_dict()[key])
     assert restored_tokenizer.decode(restored_tokenizer.encode("abc")) == "abc"
+    assert restored_tokenizer.eos_id is not None
 
 
 def test_pretrained_checkpoint_config_mismatch(tmp_path):
