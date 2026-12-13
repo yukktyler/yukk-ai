@@ -16,7 +16,7 @@ def write_jsonl(path, rows):
 def example(identifier, language, instruction, response):
     return {"id": identifier, "language": language, "instruction": instruction, "response": response,
             "source": "synthetic test fixture", "license": "test-only", "category": "conversation",
-            "permission_confirmed": True}
+            "permission_confirmed": True, "review_status": "approved", "reviewer": "test-reviewer",\n            "reviewed_at": "2026-01-01T00:00:00Z"}
 
 
 def test_bilingual_split_and_report(tmp_path):
@@ -194,3 +194,47 @@ def test_unknown_instruction_category_is_rejected(tmp_path):
     write_jsonl(path, [row])
     with pytest.raises(ValueError, match="unsupported category"):
         load_instruction_examples(path)
+
+
+
+def test_training_preparation_rejects_pending_examples(tmp_path):
+    manifest = tmp_path / "data" / "instructions.jsonl"
+    rows = [
+        {**example("kh1", "khmer", "សួស្តី", "ជំរាបសួរ"), "source": "source-a"},
+        {**example("en1", "english", "Hello", "Hi"), "source": "source-a"},
+        {**example("kh2", "khmer", "អរគុណ", "មិនអីទេ"), "source": "source-b"},
+        {**example("en2", "english", "Thanks", "Welcome"), "source": "source-b"},
+    ]
+    rows[0]["review_status"] = "pending"
+    write_jsonl(manifest, rows)
+    with pytest.raises(ValueError, match="review_status=approved"):
+        prepare_instructions(manifest, tmp_path / "out")
+    assert not (tmp_path / "out" / "train.jsonl").exists()
+
+
+def test_training_preparation_requires_reviewer_evidence(tmp_path):
+    manifest = tmp_path / "data" / "instructions.jsonl"
+    rows = [
+        {**example("kh1", "khmer", "សួស្តី", "ជំរាបសួរ"), "source": "source-a"},
+        {**example("en1", "english", "Hello", "Hi"), "source": "source-a"},
+        {**example("kh2", "khmer", "អរគុណ", "មិនអីទេ"), "source": "source-b"},
+        {**example("en2", "english", "Thanks", "Welcome"), "source": "source-b"},
+    ]
+    rows[0]["reviewer"] = ""
+    write_jsonl(manifest, rows)
+    with pytest.raises(ValueError, match="named reviewer"):
+        prepare_instructions(manifest, tmp_path / "out")
+
+
+def test_training_preparation_rejects_invalid_review_timestamp(tmp_path):
+    manifest = tmp_path / "data" / "instructions.jsonl"
+    rows = [
+        {**example("kh1", "khmer", "សួស្តី", "ជំរាបសួរ"), "source": "source-a"},
+        {**example("en1", "english", "Hello", "Hi"), "source": "source-a"},
+        {**example("kh2", "khmer", "អរគុណ", "មិនអីទេ"), "source": "source-b"},
+        {**example("en2", "english", "Thanks", "Welcome"), "source": "source-b"},
+    ]
+    rows[0]["reviewed_at"] = "not-a-date"
+    write_jsonl(manifest, rows)
+    with pytest.raises(ValueError, match="ISO-8601"):
+        prepare_instructions(manifest, tmp_path / "out")
