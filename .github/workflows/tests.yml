@@ -1,6 +1,9 @@
 name: YUKK AI tests
 
 on:
+  schedule:
+    - cron: "43 19 * * *"
+  workflow_dispatch:
   push:
     branches: [main]
   pull_request:
