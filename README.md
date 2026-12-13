@@ -29,13 +29,14 @@ A capable general-purpose assistant comparable to large commercial models cannot
 - [ ] Human review and approval of expanded corpus and benchmark
 - [x] Minimal local HTTP chat API and responsive Khmer-English web chat preview
 - [x] Honest health endpoint distinguishes retrieval preview from trained Transformer
+- [x] Installable PWA shell with offline UI caching (API responses are never cached)
 - [x] Manual training pipeline with explicit dataset review gates
 - [ ] Conversation memory and authenticated safe tool layer
 - [ ] Hosted backend, mobile, desktop, and voice interfaces
 
 ## Run the YUKK AI chat preview
 
-The responsive chat interface is deployed on GitHub Pages. It uses a limited static retrieval fallback over the seed examples, so it can return matching stored answers without a backend; this is not generative AI. For local Transformer inference, run `python -m yukk_ai.server` and connect the UI to the API URL. GitHub Pages cannot run the Python/PyTorch model server. See [docs/RUN_LOCAL.md](docs/RUN_LOCAL.md).
+The responsive chat interface is deployed on GitHub Pages and includes a PWA manifest, app icon, and offline shell caching for supported browsers. The offline mode preserves the interface and may use cached static data; it does not make the trained model available offline. iOS installation and offline behavior depend on Safari's current PWA support and storage policies. It uses a limited static retrieval fallback over the seed examples, so it can return matching stored answers without a backend; this is not generative AI. For local Transformer inference, run `python -m yukk_ai.server` and connect the UI to the API URL. GitHub Pages cannot run the Python/PyTorch model server. See [docs/RUN_LOCAL.md](docs/RUN_LOCAL.md).
 
 ## Setup
 
