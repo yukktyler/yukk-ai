@@ -159,3 +159,20 @@ def test_benchmark_summary_separates_review_status_from_language_and_category():
     assert summary["review:approved"]["total"] == 1
     assert summary["review:pending"]["total"] == 1
     assert summary["review:pending"]["exact_accuracy"] == 0.0
+
+def test_benchmark_summary_keeps_pending_cases_out_of_approved_metrics():
+    from evaluate_benchmark import summarize
+    rows = [
+        {"id": "a1", "language": "english", "category": "basic", "review_status": "approved",
+         "passed": True, "normalized_exact_match": True, "character_f1": 1.0, "empty_output": False},
+        {"id": "p1", "language": "english", "category": "basic", "review_status": "pending",
+         "passed": False, "normalized_exact_match": False, "character_f1": 0.0, "empty_output": False},
+        {"id": "u1", "language": "khmer", "category": "basic",
+         "passed": False, "normalized_exact_match": False, "character_f1": 0.1, "empty_output": False},
+    ]
+    summary = summarize(rows)
+    assert summary["overall"]["total"] == 3
+    assert summary["review:approved"]["total"] == 1
+    assert summary["review:approved"]["exact_accuracy"] == 1.0
+    assert summary["review:pending"]["total"] == 1
+    assert summary["review:unspecified"]["total"] == 1
