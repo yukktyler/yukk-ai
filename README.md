@@ -34,6 +34,10 @@ A capable general-purpose assistant comparable to large commercial models cannot
 - [ ] Conversation memory and authenticated safe tool layer
 - [ ] Hosted backend, mobile, desktop, and voice interfaces
 
+## Review the bilingual dataset
+
+Open the [Human review desk](review.html) to inspect instruction/response examples and benchmark cases separately. Decisions are saved in the current browser and exported as JSONL; nothing is silently approved or uploaded. Independently verify correctness, Khmer/English quality, safety, and source permissions before approving. Replace the matching files in the repository with the reviewed exports, then run `python scripts/audit_dataset.py` and confirm both readiness gates before training. See [docs/DATA_REVIEW.md](docs/DATA_REVIEW.md).
+
 ## Run the YUKK AI chat preview
 
 The responsive chat interface is deployed on GitHub Pages and includes a PWA manifest, app icon, and offline shell caching for supported browsers. The offline mode preserves the interface and may use cached static data; it does not make the trained model available offline. iOS installation and offline behavior depend on Safari's current PWA support and storage policies. It uses a limited static retrieval fallback over the seed examples, so it can return matching stored answers without a backend; this is not generative AI. For local Transformer inference, run `python -m yukk_ai.server` and connect the UI to the API URL. GitHub Pages cannot run the Python/PyTorch model server. See [docs/RUN_LOCAL.md](docs/RUN_LOCAL.md).
