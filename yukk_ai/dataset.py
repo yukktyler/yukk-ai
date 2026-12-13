@@ -1,0 +1,172 @@
+"""Prepare bilingual corpora with provenance checks and document-level splits."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+import hashlib
+import json
+from pathlib import Path
+import random
+from typing import Any
+
+
+SUPPORTED_LANGUAGES = {"khmer", "english"}
+
+
+@dataclass(frozen=True)
+class PreparedDocument:
+    path: str
+    language: str
+    text: str
+    sha256: str
+    source: str
+    license: str
+
+
+def _read_manifest(manifest_path: Path) -> dict[str, Any]:
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Invalid JSON manifest: {exc}") from exc
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("documents"), list):
+        raise ValueError("Manifest must contain a 'documents' array.")
+    return manifest
+
+
+def load_documents(manifest_path: str | Path) -> list[PreparedDocument]:
+    manifest_file = Path(manifest_path).resolve()
+    manifest = _read_manifest(manifest_file)
+    root = manifest_file.parent.parent
+    documents: list[PreparedDocument] = []
+    seen_hashes: set[str] = set()
+
+    for index, item in enumerate(manifest["documents"]):
+        if not isinstance(item, dict):
+            raise ValueError(f"documents[{index}] must be an object.")
+        required = ("path", "language", "license", "source", "permission_confirmed")
+        missing = [key for key in required if key not in item]
+        if missing:
+            raise ValueError(f"documents[{index}] missing fields: {', '.join(missing)}")
+        if item["language"] not in SUPPORTED_LANGUAGES:
+            raise ValueError(f"documents[{index}] language must be khmer or english.")
+        if item["permission_confirmed"] is not True:
+            raise ValueError(
+                f"Permission must be explicitly confirmed for documents[{index}]."
+            )
+        if not str(item["license"]).strip() or not str(item["source"]).strip():
+            raise ValueError(f"documents[{index}] needs non-empty license and source.")
+        relative = Path(str(item["path"]))
+        if relative.is_absolute() or ".." in relative.parts:
+            raise ValueError(f"Unsafe dataset path: {relative}")
+        source_path = (root / relative).resolve()
+        if not source_path.is_relative_to(root):
+            raise ValueError(f"Dataset path escapes repository: {relative}")
+        if not source_path.is_file():
+            raise ValueError(f"Dataset file not found: {relative}")
+        raw = source_path.read_bytes()
+        try:
+            text = raw.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n").strip()
+        except UnicodeDecodeError as exc:
+            raise ValueError(f"{relative} is not valid UTF-8.") from exc
+        if not text:
+            raise ValueError(f"{relative} is empty.")
+        digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
+        if digest in seen_hashes:
+            continue
+        seen_hashes.add(digest)
+        documents.append(
+            PreparedDocument(
+                path=str(relative),
+                language=item["language"],
+                text=text,
+                sha256=digest,
+                source=str(item["source"]),
+                license=str(item["license"]),
+            )
+        )
+
+    if not documents:
+        raise ValueError("No usable documents found in the manifest.")
+    return documents
+
+
+def split_documents(
+    documents: list[PreparedDocument], validation_ratio: float = 0.1, seed: int = 42
+) -> tuple[list[PreparedDocument], list[PreparedDocument]]:
+    if not 0.05 <= validation_ratio <= 0.4:
+        raise ValueError("validation_ratio must be between 0.05 and 0.4.")
+    train: list[PreparedDocument] = []
+    validation: list[PreparedDocument] = []
+    rng = random.Random(seed)
+
+    for language in sorted(SUPPORTED_LANGUAGES):
+        group = [doc for doc in documents if doc.language == language]
+        if len(group) < 2:
+            raise ValueError(
+                f"Need at least 2 distinct {language} documents for a document-level split; "
+                f"found {len(group)}."
+            )
+        rng.shuffle(group)
+        validation_count = max(1, round(len(group) * validation_ratio))
+        validation_count = min(validation_count, len(group) - 1)
+        validation.extend(group[:validation_count])
+        train.extend(group[validation_count:])
+
+    rng.shuffle(train)
+    rng.shuffle(validation)
+    return train, validation
+
+
+def _write_split(documents: list[PreparedDocument], path: Path) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    content = "\n\n".join(doc.text for doc in documents).strip() + "\n"
+    path.write_text(content, encoding="utf-8")
+
+
+def prepare_dataset(
+    manifest_path: str | Path,
+    output_dir: str | Path,
+    validation_ratio: float = 0.1,
+    seed: int = 42,
+) -> dict[str, Any]:
+    documents = load_documents(manifest_path)
+    train_docs, validation_docs = split_documents(documents, validation_ratio, seed)
+    destination = Path(output_dir)
+    _write_split(train_docs, destination / "train.txt")
+    _write_split(validation_docs, destination / "validation.txt")
+
+    def describe(items: list[PreparedDocument]) -> dict[str, Any]:
+        return {
+            "documents": len(items),
+            "utf8_bytes": sum(len(item.text.encode("utf-8")) for item in items),
+            "by_language": {
+                language: sum(item.language == language for item in items)
+                for language in sorted(SUPPORTED_LANGUAGES)
+            },
+            "sources": [
+                {
+                    "path": item.path,
+                    "language": item.language,
+                    "license": item.license,
+                    "source": item.source,
+                    "sha256": item.sha256,
+                }
+                for item in items
+            ],
+        }
+
+    report = {
+        "seed": seed,
+        "validation_ratio": validation_ratio,
+        "split_method": "document_level",
+        "train": describe(train_docs),
+        "validation": describe(validation_docs),
+        "warning": (
+            "This report verifies declared metadata and file handling, not the legal "
+            "accuracy of a license claim or the factual quality of the text."
+        ),
+    }
+    destination.mkdir(parents=True, exist_ok=True)
+    (destination / "dataset_report.json").write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    return report
