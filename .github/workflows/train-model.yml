@@ -52,7 +52,7 @@ jobs:
       - name: Pretrain YUKK Transformer
         run: python train.py --steps "$PRETRAIN_STEPS" --eval-interval 100 --vocab-data data/instructions.jsonl --checkpoint-dir checkpoints
       - name: Fine-tune YUKK Transformer
-        run: python train_sft.py --pretrained-checkpoint checkpoints/best.pt --steps "$SFT_STEPS" --checkpoint checkpoints/yukk_sft.pt
+        run: python train_sft.py --pretrained-checkpoint checkpoints/best.pt --steps "$SFT_STEPS" --eval-interval 25 --early-stopping-patience 6 --min-delta 0.005 --checkpoint checkpoints/yukk_sft.pt
       - name: Run bilingual benchmark
         run: python evaluate_benchmark.py --checkpoint checkpoints/yukk_sft_best.pt --data data/benchmark.jsonl --report reports/benchmark.json
       - uses: actions/upload-artifact@v4
