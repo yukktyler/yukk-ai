@@ -2,7 +2,7 @@ import torch
 
 from yukk_ai.config import ModelConfig
 from yukk_ai.model import YukkLanguageModel
-from yukk_ai.tokenizer import ByteTokenizer
+from yukk_ai.tokenizer import ByteTokenizer, UnicodeTokenizer
 
 
 def test_byte_tokenizer_round_trip():
@@ -11,13 +11,30 @@ def test_byte_tokenizer_round_trip():
     assert tokenizer.decode(tokenizer.encode(text)) == text
 
 
+def test_unicode_tokenizer_round_trip_and_compression():
+    text = "YUKK AI សួស្តី និងភាសាខ្មែរ"
+    tokenizer = UnicodeTokenizer.fit(text)
+    ids = tokenizer.encode(text)
+    assert tokenizer.decode(ids) == text
+    assert len(ids) == len(text)
+    assert len(ids) < len(text.encode("utf-8"))
+
+
+def test_unicode_tokenizer_serialization_and_unknown_character():
+    tokenizer = UnicodeTokenizer.fit("hello សួស្តី")
+    restored = UnicodeTokenizer.from_dict(tokenizer.to_dict())
+    assert restored.decode(restored.encode("hello")) == "hello"
+    assert restored.encode("🙂") == [UnicodeTokenizer.UNK_ID]
+
+
 def test_model_forward_and_loss():
-    config = ModelConfig(block_size=16, n_embd=32, n_head=4, n_layer=2, dropout=0.0)
+    config = ModelConfig(vocab_size=300, block_size=16, n_embd=32, n_head=4, n_layer=2, dropout=0.0)
     model = YukkLanguageModel(config)
-    x = torch.randint(0, 256, (2, 16))
+    x = torch.randint(0, 300, (2, 16))
     logits, loss = model(x, x)
-    assert logits.shape == (2, 16, 256)
+    assert logits.shape == (2, 16, 300)
     assert loss is not None and torch.isfinite(loss)
+
 
 def test_benchmark_loader_validates_bilingual_cases(tmp_path):
     from evaluate_benchmark import load_cases
@@ -39,6 +56,7 @@ def test_benchmark_loader_rejects_duplicate_ids(tmp_path):
     with pytest.raises(ValueError, match="duplicate benchmark id"):
         load_cases(path)
 
+
 def test_greedy_generation_is_deterministic():
     config = ModelConfig(block_size=8, n_embd=16, n_head=4, n_layer=1, dropout=0.0)
     model = YukkLanguageModel(config).eval()
@@ -54,4 +72,3 @@ def test_generation_rejects_negative_temperature():
     model = YukkLanguageModel(config)
     with pytest.raises(ValueError, match="non-negative"):
         model.generate(torch.tensor([[1, 2]]), max_new_tokens=1, temperature=-0.1)
-
