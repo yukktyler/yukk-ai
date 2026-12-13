@@ -1,8 +1,11 @@
 import json
 
 import pytest
+import torch
 
+from yukk_ai.config import ModelConfig
 from yukk_ai.instructions import load_instruction_examples, prepare_instructions, split_instruction_examples
+from yukk_ai.model import YukkLanguageModel
 
 
 def write_jsonl(path, rows):
@@ -62,3 +65,33 @@ def test_response_only_masking():
     assert labels[0] == -100
     assert any(value != -100 for value in labels)
     assert len(ids) == len(labels)
+
+
+def test_long_prompt_keeps_response_inside_context():
+    from train_sft import encode_example
+    from yukk_ai.tokenizer import ByteTokenizer
+    row = example("long", "english", "question " * 100, "answer")
+    ids, labels = encode_example(row, ByteTokenizer(), 128)
+    assert len(ids) <= 128
+    assert any(value != -100 for value in labels)
+
+
+def test_pretrained_checkpoint_initialization(tmp_path):
+    from train_sft import load_initial_model
+    config = ModelConfig()
+    source = YukkLanguageModel(config)
+    checkpoint = tmp_path / "base.pt"
+    torch.save({"model": source.state_dict(), "config": config.to_dict()}, checkpoint)
+    loaded = load_initial_model(config, "cpu", checkpoint)
+    for key, value in source.state_dict().items():
+        assert torch.equal(value, loaded.state_dict()[key])
+
+
+def test_pretrained_checkpoint_config_mismatch(tmp_path):
+    from train_sft import load_initial_model
+    config = ModelConfig()
+    different = ModelConfig(n_embd=64, n_head=4)
+    checkpoint = tmp_path / "base.pt"
+    torch.save({"model": YukkLanguageModel(different).state_dict(), "config": different.to_dict()}, checkpoint)
+    with pytest.raises(SystemExit, match="config does not match"):
+        load_initial_model(config, "cpu", checkpoint)
