@@ -76,6 +76,7 @@ def audit_dataset(
     benchmark = _load_benchmark(benchmark_path)
     instruction_counts = Counter(row["language"] for row in instructions)
     benchmark_counts = Counter(row["language"] for row in benchmark)
+    instruction_category_counts = Counter(row["category"] for row in instructions)
     category_counts = Counter(row["category"] for row in benchmark)
     warnings = []
 
@@ -149,6 +150,7 @@ def audit_dataset(
         "benchmark_ready": enough_benchmark and unverified_benchmark == 0 and benchmark_missing_evidence == 0,
         "instruction_examples": len(instructions),
         "instruction_by_language": {key: instruction_counts[key] for key in ("english", "khmer")},
+        "instruction_by_category": dict(sorted(instruction_category_counts.items())),
         "benchmark_cases": len(benchmark),
         "benchmark_by_language": {key: benchmark_counts[key] for key in ("english", "khmer")},
         "benchmark_by_category": dict(sorted(category_counts.items())),
