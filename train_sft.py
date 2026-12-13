@@ -16,6 +16,8 @@ def encode_example(row, tokenizer, block_size):
     prefix = f"### Instruction ({row['language']})\n{row['instruction'].strip()}\n### Response\n"
     prompt_ids = tokenizer.encode(prefix)
     response_ids = tokenizer.encode(row["response"].strip() + "\n")
+    if getattr(tokenizer, "eos_id", None) is not None:
+        response_ids.append(tokenizer.eos_id)
     if not response_ids:
         raise ValueError(f"Example {row.get('id', '<unknown>')} has an empty response.")
     response_ids = response_ids[:block_size]
