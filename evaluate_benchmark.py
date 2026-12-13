@@ -77,6 +77,7 @@ def run(checkpoint, cases, max_new_tokens, temperature, device):
         normalized_match = normalize_answer(generated) == normalize_answer(expected)
         results.append({
             "id": row["id"], "language": row["language"], "category": row["category"],
+            "review_status": row.get("review_status", "unspecified"),
             "passed": generated == expected,
             "normalized_exact_match": normalized_match,
             "character_f1": round(character_f1(generated, expected), 6),
@@ -89,7 +90,8 @@ def run(checkpoint, cases, max_new_tokens, temperature, device):
 def summarize(results):
     groups = defaultdict(list)
     for item in results:
-        for key in (item["language"], item["category"], "overall"):
+        review_status = item.get("review_status", "unspecified")
+        for key in (item["language"], item["category"], "review:" + review_status, "overall"):
             groups[key].append(item)
     return {
         key: {
@@ -123,6 +125,7 @@ def main():
         "device": device,
         "note": "Exact match is the strict pass metric. Unicode-normalized exact and character F1 are diagnostics only; character overlap does not establish semantic correctness.",
         "summary": summarize(results),
+        "review_status_counts": dict(Counter(row.get("review_status", "unspecified") for row in load_cases(args.data))),
         "results": results,
     }
     destination = Path(args.report)
