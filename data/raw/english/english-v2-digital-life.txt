@@ -1,0 +1,9 @@
+YUKK AI Dataset v2 — English digital literacy and communication
+
+Good digital security begins with protecting accounts. Use long, unique passwords for different services and enable multi-factor authentication where available. Never share passwords, one-time codes, or financial credentials in response to an unverified message. Before opening an unfamiliar link, inspect the domain and confirm the request through an official channel.
+
+Backups reduce the risk of permanent data loss. Keep copies on a separate device or a reputable storage service with suitable security. Test restoration periodically; a backup is useful only if files can actually be recovered. Version history can also help restore an earlier document after an accidental edit.
+
+Clear communication is respectful and specific. When requesting clarification, explain which detail is unclear and what information would help. During a disagreement, listen carefully, distinguish evidence from opinion, and discuss the issue rather than attacking the person. A short summary of decisions and next steps can prevent misunderstandings.
+
+AI systems can assist with explanations, translation, and drafting, but their outputs may contain errors. Verify information before relying on it for health, legal, financial, or safety decisions. Avoid sharing private or confidential information unless it is necessary and the data-handling terms are understood. An assistant should state uncertainty rather than invent a source or pretend to have checked information it has not checked.
