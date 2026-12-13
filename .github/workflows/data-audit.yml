@@ -6,16 +6,24 @@ on:
     paths:
       - "data/**"
       - "yukk_ai/data_quality.py"
+      - "yukk_ai/benchmark_leakage.py"
       - "scripts/audit_dataset.py"
+      - "scripts/audit_benchmark_leakage.py"
       - "tests/test_data_quality.py"
+      - "tests/test_benchmark_leakage.py"
+      - "docs/BENCHMARK_INDEPENDENCE.md"
       - ".github/workflows/data-audit.yml"
   pull_request:
     branches: [main]
     paths:
       - "data/**"
       - "yukk_ai/data_quality.py"
+      - "yukk_ai/benchmark_leakage.py"
       - "scripts/audit_dataset.py"
+      - "scripts/audit_benchmark_leakage.py"
       - "tests/test_data_quality.py"
+      - "tests/test_benchmark_leakage.py"
+      - "docs/BENCHMARK_INDEPENDENCE.md"
       - ".github/workflows/data-audit.yml"
   workflow_dispatch:
 
@@ -35,9 +43,13 @@ jobs:
           pip install numpy
       - name: Audit bilingual data
         run: python scripts/audit_dataset.py --report reports/data_quality.json
-      - name: Upload audit report
+      - name: Audit benchmark independence candidates
+        run: python scripts/audit_benchmark_leakage.py --report reports/benchmark_leakage.json
+      - name: Upload audit reports
         uses: actions/upload-artifact@v4
         with:
-          name: yukk-ai-data-quality-report
-          path: reports/data_quality.json
+          name: yukk-ai-data-audit-reports
+          path: |
+            reports/data_quality.json
+            reports/benchmark_leakage.json
           if-no-files-found: error
