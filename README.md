@@ -31,6 +31,10 @@ A capable general-purpose assistant comparable to large commercial models cannot
 - [ ] Conversation memory and authenticated safe tool layer
 - [ ] Hosted backend, mobile, desktop, and voice interfaces
 
+## Run the YUKK AI chat preview
+
+The responsive chat interface is deployed on GitHub Pages. It uses a limited static retrieval fallback over the seed examples, so it can return matching stored answers without a backend; this is not generative AI. For local Transformer inference, run `python -m yukk_ai.server` and connect the UI to the API URL. GitHub Pages cannot run the Python/PyTorch model server. See [docs/RUN_LOCAL.md](docs/RUN_LOCAL.md).
+
 ## Setup
 
 Python 3.10+:
