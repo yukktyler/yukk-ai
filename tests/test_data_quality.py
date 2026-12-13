@@ -16,6 +16,8 @@ def instruction(identifier, language, question, answer, approved=False):
     }
     if approved:
         row["review_status"] = "approved"
+        row["reviewer"] = "Test Reviewer"
+        row["reviewed_at"] = "2026-01-01T00:00:00Z"
     return row
 
 
@@ -101,3 +103,31 @@ def test_audit_does_not_claim_truth_or_permission_verification(tmp_path):
     ])
     report = audit_dataset(instructions, benchmark_file, 2, 1, 1)
     assert any("cannot verify factual correctness" in item for item in report["limitations"])
+
+
+def test_approved_rows_require_reviewer_and_valid_timestamp(tmp_path):
+    instructions = tmp_path / "instructions.jsonl"
+    benchmark_file = tmp_path / "benchmark.jsonl"
+    instruction_rows = [
+        instruction("kh1", "khmer", "សំណួរមួយ", "ចម្លើយមួយ", True),
+        instruction("kh2", "khmer", "សំណួរពីរ", "ចម្លើយពីរ", True),
+        instruction("en1", "english", "Question one", "Answer one", True),
+        instruction("en2", "english", "Question two", "Answer two", True),
+    ]
+    benchmark_rows = [
+        benchmark("b1", "khmer", "សំណួរ ១", "ចម្លើយ ១", "math", True),
+        benchmark("b2", "english", "Question 2", "Answer 2", "math", True),
+        benchmark("b3", "khmer", "សំណួរ ៣", "ចម្លើយ ៣", "translation", True),
+        benchmark("b4", "english", "Question 4", "Answer 4", "translation", True),
+    ]
+    instruction_rows[0]["reviewer"] = ""
+    benchmark_rows[0]["reviewed_at"] = "not-a-date"
+    write_jsonl(instructions, instruction_rows)
+    write_jsonl(benchmark_file, benchmark_rows)
+
+    report = audit_dataset(instructions, benchmark_file, 2, 2, 2)
+
+    assert report["training_ready"] is False
+    assert report["benchmark_ready"] is False
+    assert report["instruction_approved_missing_review_evidence"] == 1
+    assert report["benchmark_approved_missing_review_evidence"] == 1
