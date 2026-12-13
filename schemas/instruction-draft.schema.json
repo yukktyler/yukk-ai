@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://yukktyler.github.io/yukk-ai/schemas/instruction-draft.schema.json",
+  "title": "YUKK AI pending instruction draft",
+  "description": "A collection record only. This schema does not establish truth, legal rights, or human approval.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id", "language", "instruction", "response", "source", "license",
+    "permission_confirmed", "category", "review_status"
+  ],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "language": {"enum": ["khmer", "english"]},
+    "instruction": {"type": "string", "minLength": 1},
+    "response": {"type": "string", "minLength": 1},
+    "source": {"type": "string", "minLength": 1},
+    "license": {"type": "string", "minLength": 1},
+    "permission_confirmed": {"const": true},
+    "category": {
+      "enum": [
+        "conversation", "translation", "general_knowledge", "math_reasoning",
+        "reasoning", "writing", "learning_support", "digital_literacy",
+        "coding", "safety_uncertainty", "khmer_language_quality"
+      ]
+    },
+    "review_status": {"const": "pending"}
+  },
+  "not": {
+    "anyOf": [
+      {"required": ["reviewer"]},
+      {"required": ["reviewed_at"]}
+    ]
+  }
+}
