@@ -14,6 +14,7 @@ A capable general-purpose assistant comparable to large commercial models cannot
 - [x] Decoder-only Transformer with causal self-attention
 - [x] Training loop from random initialization
 - [x] Checkpoint save/load and text generation
+- [x] Bilingual dataset manifest and provenance-aware document-level preparation pipeline
 - [ ] Curated, legally usable Khmer + English training corpus
 - [x] Initial evaluation scoring and human-reviewed improvement proposals
 - [x] Corpus inspection and held-out validation loss during training
@@ -32,10 +33,12 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Put plain-text training material that you have permission to use in `data/train.txt`. Inspect it first, then train with a held-out validation split:
+Add permission-verified source files under `data/raw/khmer/` and `data/raw/english/`, then copy and complete `data/manifest.example.json` as `data/manifest.json`. Prepare and inspect the document-level splits before training:
 
 ```bash
-python scripts/validate_corpus.py --data data/train.txt
+python scripts/prepare_dataset.py --manifest data/manifest.json
+python scripts/validate_corpus.py --data data/processed/train.txt
+python scripts/validate_corpus.py --data data/processed/validation.txt
 python train.py --steps 1000 --eval-interval 100
 python generate.py --prompt "សួស្តី" --checkpoint checkpoints/latest.pt
 ```
@@ -47,7 +50,9 @@ The starter configuration is intentionally small and CPU-friendly. A free notebo
 - `yukk_ai/`: model, configuration, tokenizer, corpus checks, evaluation, and improvement proposals
 - `train.py`: training from scratch
 - `generate.py`: sampling from a saved checkpoint
-- `data/`: user-provided training corpus (not committed)
+- `data/raw/`: user-provided Khmer and English source files (not committed)
+- `data/manifest.example.json`: dataset provenance template
+- `scripts/prepare_dataset.py`: document-level bilingual dataset preparation
 - `tests/`: model, corpus, evaluation, and improvement checks
 - `docs/SELF_IMPROVEMENT.md`: safe, human-reviewed improvement workflow
 
