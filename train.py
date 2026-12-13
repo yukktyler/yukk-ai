@@ -126,7 +126,8 @@ def main():
     model = YukkLanguageModel(config).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
-        optimizer, mode="min", factor=0.5, patience=args.scheduler_patience
+        optimizer, mode="min", factor=0.5, patience=args.scheduler_patience,
+        threshold=args.min_delta, threshold_mode="abs"
     )
     start_step, best_val_loss = 0, float("inf")
     evaluations_without_improvement = 0
