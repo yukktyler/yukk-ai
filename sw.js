@@ -2,7 +2,7 @@
 "use strict";
 const CACHE_PREFIX = "yukk-ai-shell-";
 const CACHE_NAME = CACHE_PREFIX + "v1";
-const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg"];
+const SHELL = ["./", "index.html", "manifest.webmanifest", "icon.svg", "data/instructions.jsonl"];
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
