@@ -1,5 +1,6 @@
 """Response-only supervised fine-tuning for YUKK AI."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import random
@@ -127,6 +128,8 @@ def main():
     config = ModelConfig()
     train_data = load_examples(args.train_data, tokenizer, config.block_size)
     val_data = load_examples(args.validation_data, tokenizer, config.block_size)
+    train_sha256 = hashlib.sha256(Path(args.train_data).read_bytes()).hexdigest()
+    validation_sha256 = hashlib.sha256(Path(args.validation_data).read_bytes()).hexdigest()
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = load_initial_model(config, device, args.pretrained_checkpoint or None)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
@@ -155,6 +158,7 @@ def main():
                     "learning_rate": args.learning_rate, "final_train_loss": final_train_loss,
                     "final_validation_loss": val_loss, "initialized_from": args.pretrained_checkpoint or None,
                     "train_examples": len(train_data), "validation_examples": len(val_data),
+                    "data_sha256": {"train": train_sha256, "validation": validation_sha256},
                 }}, best_path)
                 print(f"New best SFT checkpoint: {best_path}")
 
@@ -173,6 +177,7 @@ def main():
             "initialized_from": args.pretrained_checkpoint or None,
             "train_examples": len(train_data),
             "validation_examples": len(val_data),
+            "data_sha256": {"train": train_sha256, "validation": validation_sha256},
         },
     }, destination)
     print(f"Saved final SFT checkpoint: {destination}")
