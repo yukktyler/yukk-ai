@@ -82,9 +82,9 @@ def test_long_prompt_keeps_response_inside_context():
 def test_pretrained_checkpoint_initialization(tmp_path):
     from train_sft import load_initial_model
     from yukk_ai.tokenizer import UnicodeTokenizer
-    config = ModelConfig(vocab_size=5)
-    source = YukkLanguageModel(config)
     tokenizer = UnicodeTokenizer.fit("abc")
+    config = ModelConfig(vocab_size=tokenizer.vocab_size)
+    source = YukkLanguageModel(config)
     checkpoint = tmp_path / "base.pt"
     torch.save({"model": source.state_dict(), "config": config.to_dict(),
                 "tokenizer": tokenizer.to_dict()}, checkpoint)
