@@ -5,11 +5,11 @@ on:
       pretrain_steps:
         description: CPU training steps (100-2000)
         required: true
-        default: "300"
+        default: "1000"
       sft_steps:
         description: Fine-tuning steps (100-1000)
         required: true
-        default: "200"
+        default: "500"
 permissions:
   contents: read
 jobs:
@@ -41,6 +41,8 @@ jobs:
           pip install numpy
       - name: Enforce human-review gate
         run: python scripts/verify_training_gate.py
+      - name: Prepare approved instruction data
+        run: python scripts/prepare_instructions.py --manifest data/instructions.jsonl --output-dir data/instructions_processed
       - name: Prepare pretraining corpus
         run: python scripts/prepare_dataset.py --manifest data/manifest.json --output-dir data/processed
       - name: Validate prepared corpus
@@ -48,9 +50,7 @@ jobs:
           python scripts/validate_corpus.py --data data/processed/train.txt
           python scripts/validate_corpus.py --data data/processed/validation.txt
       - name: Pretrain YUKK Transformer
-        run: python train.py --steps "$PRETRAIN_STEPS" --eval-interval 100 --checkpoint-dir checkpoints
-      - name: Prepare approved instruction data
-        run: python scripts/prepare_instructions.py --manifest data/instructions.jsonl --output-dir data/instructions_processed
+        run: python train.py --steps "$PRETRAIN_STEPS" --eval-interval 100 --vocab-data data/instructions.jsonl --checkpoint-dir checkpoints
       - name: Fine-tune YUKK Transformer
         run: python train_sft.py --pretrained-checkpoint checkpoints/best.pt --steps "$SFT_STEPS" --checkpoint checkpoints/yukk_sft.pt
       - name: Run bilingual benchmark
