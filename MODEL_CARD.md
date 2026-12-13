@@ -7,11 +7,11 @@ YUKK AI is an in-development, locally owned research project for Khmer and Engli
 ## Actual model status (13 December 2026)
 
 - Architecture: decoder-only Transformer, 4 layers, 4 attention heads, 128-dimensional embeddings, 256-code-point context in the latest run.
-- Tokenizer: corpus-fitted Unicode code-point tokenizer. The next training run will use a dedicated EOS token so generation can stop at a learned response boundary. This is not a learned subword tokenizer; combining marks remain separate tokens and unseen code points map to UNK.
-- Latest training run: GitHub Actions run [49067102346](https://github.com/yukktyler/yukk-ai/actions/runs/49067102346) completed successfully with 1,000 pretraining steps and 500 response-only SFT steps.
+- Tokenizer: corpus-fitted Unicode code-point tokenizer. The latest EOS-enabled run uses a dedicated EOS token so generation can stop at a learned response boundary. This is not a learned subword tokenizer; combining marks remain separate tokens and unseen code points map to UNK.
+- Latest EOS-enabled training run: GitHub Actions run [49068927424](https://github.com/yukktyler/yukk-ai/actions/runs/49068927424) completed successfully with 1,000 pretraining steps and 500 response-only SFT steps.
 - Checkpoints: best.pt, latest.pt, yukk_sft.pt, and yukk_sft_best.pt were uploaded as the yukk-ai-model-checkpoints artifact. The artifact has 30-day retention and is not committed to Git history.
 - Data: 56 instruction examples (28 English, 28 Khmer), 8 short source documents, and a separate 28-case benchmark (14 per language).
-- Benchmark: 0/28 exact matches (0% overall; 0/14 English and 0/14 Khmer). Generated responses were repetitive or malformed.
+- Benchmark: 0/28 exact matches (0% overall; 0/14 English and 0/14 Khmer). Generated responses were repetitive or malformed. Pretraining loss decreased from 4.78 to 1.97 while validation loss plateaued around 2.52; SFT training loss decreased to 1.82 while validation loss rose to 2.82, indicating overfitting.
 - Runtime: generative inference remains disabled by default. The app uses the retrieval preview until a future checkpoint demonstrates meaningful capability.
 - Interpretation: successful execution proves the pipeline ran; it does not prove useful language ability. The tiny corpus is insufficient for broad generalization.
 
@@ -27,7 +27,7 @@ The corpus and instruction set are extremely small. More training steps alone ca
 
 1. Build a larger, independently reviewed and permission-checked bilingual dataset.
 2. Add a learned subword tokenizer with explicit Khmer normalization tests.
-3. Measure train/validation response loss and qualitative generations, not only exact-match benchmark scores.
+3. Use validation-driven SFT early stopping, a plateau learning-rate scheduler, and unique examples per batch; measure train/validation response loss and qualitative generations, not only exact-match benchmark scores.
 4. Expand held-out benchmark coverage without leaking benchmark answers into training.
 5. Require meaningful bilingual quality thresholds and human evaluation before enabling generative inference.
 
