@@ -1,6 +1,11 @@
 import argparse
 import json
 from dataclasses import asdict
+from pathlib import Path
+import sys
+
+# Allow direct execution as: python scripts/validate_corpus.py
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from yukk_ai.corpus import inspect_corpus, validate_corpus
 
