@@ -8,6 +8,11 @@ import random
 from typing import Any
 
 LANGUAGES = {"khmer", "english"}
+CATEGORIES = {
+    "conversation", "translation", "general_knowledge", "math_reasoning",
+    "reasoning", "writing", "learning_support", "digital_literacy",
+    "coding", "safety_uncertainty", "khmer_language_quality",
+}
 
 
 def load_instruction_examples(path: str | Path) -> list[dict[str, str]]:
@@ -36,6 +41,11 @@ def load_instruction_examples(path: str | Path) -> list[dict[str, str]]:
         values = {key: str(item[key]).strip() for key in ("id", "instruction", "response", "source", "license", "category")}
         if any(not value or value.lower() in {"none", "null"} for value in values.values()):
             raise ValueError(f"Line {line_number}: id, instruction, response, source, license and category must be non-empty.")
+        if values["category"] not in CATEGORIES:
+            allowed = ", ".join(sorted(CATEGORIES))
+            raise ValueError(
+                f"Line {line_number}: unsupported category '{values['category']}'. Allowed: {allowed}."
+            )
         if values["id"] in seen_ids:
             raise ValueError(f"Line {line_number}: duplicate example id '{values['id']}'.")
         seen_ids.add(values["id"])
