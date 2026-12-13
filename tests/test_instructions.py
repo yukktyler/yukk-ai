@@ -15,7 +15,7 @@ def write_jsonl(path, rows):
 
 def example(identifier, language, instruction, response):
     return {"id": identifier, "language": language, "instruction": instruction, "response": response,
-            "source": "synthetic test fixture", "license": "test-only",
+            "source": "synthetic test fixture", "license": "test-only", "category": "conversation",
             "permission_confirmed": True}
 
 
