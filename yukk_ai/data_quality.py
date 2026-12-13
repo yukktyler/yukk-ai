@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 from yukk_ai.instructions import load_instruction_examples
@@ -48,6 +49,21 @@ def _load_benchmark(path: str | Path) -> list[dict[str, str]]:
     return cases
 
 
+def _has_review_evidence(row: dict) -> bool:
+    """Require a named reviewer and a parseable ISO-8601 review timestamp."""
+    reviewer = row.get("reviewer")
+    reviewed_at = row.get("reviewed_at")
+    if not isinstance(reviewer, str) or not reviewer.strip():
+        return False
+    if not isinstance(reviewed_at, str) or not reviewed_at.strip():
+        return False
+    try:
+        datetime.fromisoformat(reviewed_at.strip().replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return True
+
+
 def audit_dataset(
     instruction_path: str | Path,
     benchmark_path: str | Path,
@@ -85,17 +101,38 @@ def audit_dataset(
         if line.strip():
             raw = json.loads(line)
             instruction_review_status[raw["id"]] = raw.get("review_status")
-    pending_review = sum(instruction_review_status.get(row["id"]) != "approved" for row in instructions)
+    instruction_rows = [json.loads(line) for line in Path(instruction_path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    benchmark_rows = [json.loads(line) for line in Path(benchmark_path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    pending_review = sum(row.get("review_status") != "approved" for row in instruction_rows)
+    instruction_missing_evidence = sum(
+        row.get("review_status") == "approved" and not _has_review_evidence(row)
+        for row in instruction_rows
+    )
+    benchmark_missing_evidence = sum(
+        row.get("review_status") == "approved" and not _has_review_evidence(row)
+        for row in benchmark_rows
+    )
     if pending_review:
         warnings.append(
             f"{pending_review} instruction examples are not explicitly marked "
             "review_status=approved; keep them out of production training until reviewed."
         )
-    unverified_benchmark = sum(row.get("review_status") != "approved" for row in benchmark)
+    if instruction_missing_evidence:
+        warnings.append(
+            f"{instruction_missing_evidence} approved instruction examples lack a named reviewer "
+            "or a valid ISO-8601 reviewed_at timestamp."
+        )
+    unverified_benchmark = sum(row.get("review_status") != "approved" for row in benchmark_rows)
     if unverified_benchmark:
         warnings.append(
             f"{unverified_benchmark} benchmark cases are not explicitly marked "
             "review_status=approved; independently verify expected answers."
+        )
+
+    if benchmark_missing_evidence:
+        warnings.append(
+            f"{benchmark_missing_evidence} approved benchmark cases lack a named reviewer "
+            "or a valid ISO-8601 reviewed_at timestamp."
         )
 
     enough_instructions = all(
@@ -108,15 +145,17 @@ def audit_dataset(
     )
     return {
         "status": "needs_review" if warnings else "meets_configured_thresholds",
-        "training_ready": enough_instructions and pending_review == 0,
-        "benchmark_ready": enough_benchmark and unverified_benchmark == 0,
+        "training_ready": enough_instructions and pending_review == 0 and instruction_missing_evidence == 0,
+        "benchmark_ready": enough_benchmark and unverified_benchmark == 0 and benchmark_missing_evidence == 0,
         "instruction_examples": len(instructions),
         "instruction_by_language": {key: instruction_counts[key] for key in ("english", "khmer")},
         "benchmark_cases": len(benchmark),
         "benchmark_by_language": {key: benchmark_counts[key] for key in ("english", "khmer")},
         "benchmark_by_category": dict(sorted(category_counts.items())),
         "pending_instruction_reviews": pending_review,
+        "instruction_approved_missing_review_evidence": instruction_missing_evidence,
         "unverified_benchmark_cases": unverified_benchmark,
+        "benchmark_approved_missing_review_evidence": benchmark_missing_evidence,
         "thresholds": {
             "min_instruction_per_language": min_instruction_per_language,
             "min_benchmark_per_language": min_benchmark_per_language,
