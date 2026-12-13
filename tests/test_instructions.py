@@ -124,3 +124,21 @@ def test_sft_validation_is_deterministic_and_includes_partial_batch():
     assert first == pytest.approx(second, rel=0, abs=1e-7)
     assert model.training
 
+def test_duplicate_instruction_ids_are_rejected(tmp_path):
+    path = tmp_path / "data.jsonl"
+    write_jsonl(path, [
+        example("same-id", "english", "Question one", "Answer one"),
+        example("same-id", "khmer", "សំណួរពីរ", "ចម្លើយពីរ"),
+    ])
+    with pytest.raises(ValueError, match="duplicate example id"):
+        load_instruction_examples(path)
+
+
+def test_non_string_language_is_rejected(tmp_path):
+    path = tmp_path / "data.jsonl"
+    row = example("bad-language", "english", "Question", "Answer")
+    row["language"] = ["english"]
+    write_jsonl(path, [row])
+    with pytest.raises(ValueError, match="language must be"):
+        load_instruction_examples(path)
+
