@@ -13,8 +13,8 @@ const $=id=>document.getElementById(id);let base=location.protocol==="file:"?"ht
 function add(text,who,meta=""){const el=document.createElement("div");el.className="msg "+who;el.textContent=text;if(meta){const m=document.createElement("div");m.className="meta";m.textContent=meta;el.append(m)}$("messages").append(el);$("messages").scrollTop=$("messages").scrollHeight}
 let localRows=null;
 async function localAnswer(message,language){
- if(!localRows){const url=new URL("data/instructions.jsonl",location.href);const response=await fetch(url);if(!response.ok)throw Error("Could not load local knowledge dataset");localRows=(await response.text()).split(/\\r?\\n/).filter(Boolean).map(line=>JSON.parse(line))}
- const terms=text=>{const normalized=text.toLocaleLowerCase();const set=new Set(normalized.match(/[a-z0-9]+/g)||[]);const compact=normalized.replace(/\\s+/g,"");for(let i=0;i<compact.length-1;i++)set.add(compact.slice(i,i+2));return set};
+ if(!localRows){const url=new URL("data/instructions.jsonl",location.href);const response=await fetch(url);if(!response.ok)throw Error("Could not load local knowledge dataset");localRows=(await response.text()).split(/\r?\n/).filter(Boolean).map(line=>JSON.parse(line))}
+ const terms=text=>{const normalized=text.toLocaleLowerCase();const set=new Set(normalized.match(/[a-z0-9]+/g)||[]);const compact=normalized.replace(/\s+/g,"");for(let i=0;i<compact.length-1;i++)set.add(compact.slice(i,i+2));return set};
  const query=terms(message);let best=null,bestScore=0;
  for(const row of localRows){if(language&&row.language!==language)continue;const candidate=terms(row.instruction);let overlap=0;for(const term of query)if(candidate.has(term))overlap++;const score=overlap/Math.sqrt(Math.max(1,new Set([...query,...candidate]).size));if(score>bestScore){bestScore=score;best=row}}
  if(!best||bestScore<.12)return {answer:language==="khmer"?"ខ្ញុំមិនទាន់មានព័ត៌មានគ្រប់គ្រាន់ដើម្បីឆ្លើយបានត្រឹមត្រូវទេ។ សូមផ្តល់បរិបទបន្ថែម។":"I don't have enough verified information to answer that reliably yet. Please add more context.",meta:"Safe fallback · no trained model"};
