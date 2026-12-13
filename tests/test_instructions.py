@@ -185,3 +185,12 @@ def test_source_level_split_keeps_shared_source_together():
     assert train_sources.isdisjoint(validation_sources)
     assert {row["language"] for row in train} == {"khmer", "english"}
     assert {row["language"] for row in validation} == {"khmer", "english"}
+
+
+def test_unknown_instruction_category_is_rejected(tmp_path):
+    path = tmp_path / "data.jsonl"
+    row = example("bad-category", "english", "Question", "Answer")
+    row["category"] = "miscellaneous"
+    write_jsonl(path, [row])
+    with pytest.raises(ValueError, match="unsupported category"):
+        load_instruction_examples(path)
