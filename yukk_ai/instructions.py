@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime
 from pathlib import Path
 import random
 from typing import Any
@@ -132,7 +133,31 @@ def split_instruction_examples(examples: list[dict[str, str]], validation_ratio:
     return train, validation
 
 
+def _require_approved_review_evidence(manifest_path: str | Path) -> None:
+    """Fail closed before producing any training split from a review manifest."""
+    manifest = Path(manifest_path)
+    for line_number, line in enumerate(manifest.read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        if row.get("review_status") != "approved":
+            raise ValueError(
+                f"Line {line_number}: training preparation requires review_status=approved."
+            )
+        reviewer = row.get("reviewer")
+        reviewed_at = row.get("reviewed_at")
+        if not isinstance(reviewer, str) or not reviewer.strip():
+            raise ValueError(f"Line {line_number}: approved training data requires a named reviewer.")
+        if not isinstance(reviewed_at, str) or not reviewed_at.strip():
+            raise ValueError(f"Line {line_number}: approved training data requires reviewed_at evidence.")
+        try:
+            datetime.fromisoformat(reviewed_at.strip().replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise ValueError(f"Line {line_number}: reviewed_at must be a valid ISO-8601 timestamp.") from exc
+
+
 def prepare_instructions(manifest_path, output_dir, validation_ratio=0.1, seed=42):
+    _require_approved_review_evidence(manifest_path)
     examples = load_instruction_examples(manifest_path)
     train, validation = split_instruction_examples(examples, validation_ratio, seed)
     output = Path(output_dir)
