@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      PYTHONPATH: \${{ github.workspace }}
-      PRETRAIN_STEPS: \${{ inputs.pretrain_steps }}
-      SFT_STEPS: \${{ inputs.sft_steps }}
+      PYTHONPATH: ${{ github.workspace }}
+      PRETRAIN_STEPS: ${{ inputs.pretrain_steps }}
+      SFT_STEPS: ${{ inputs.sft_steps }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
