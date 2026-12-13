@@ -15,7 +15,7 @@ from yukk_ai.tokenizer import UnicodeTokenizer
 
 def normalize_answer(text):
     """Normalize Unicode composition, case, and whitespace without deleting meaning."""
-    return re.sub(r"\\s+", " ", unicodedata.normalize("NFC", text).casefold()).strip()
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFC", text).casefold()).strip()
 
 
 def character_f1(prediction, reference):
@@ -67,7 +67,7 @@ def run(checkpoint, cases, max_new_tokens, temperature, device):
     model.eval()
     results = []
     for row in cases:
-        prompt = f"### Instruction ({row['language']})\\n{row['prompt']}\\n### Response\\n"
+        prompt = f"### Instruction ({row['language']})\n{row['prompt']}\n### Response\n"
         prompt_ids = tokenizer.encode(prompt)[-config.block_size:]
         input_ids = torch.tensor([prompt_ids or [32]], dtype=torch.long, device=device)
         output = model.generate(input_ids, max_new_tokens=max_new_tokens, temperature=temperature,
@@ -127,7 +127,7 @@ def main():
     }
     destination = Path(args.report)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    destination.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    destination.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report["summary"], ensure_ascii=False, indent=2))
     print(f"Saved benchmark report: {destination}")
 
