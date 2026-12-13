@@ -41,6 +41,7 @@ def main():
     parser.add_argument("--data", default="data/processed/train.txt")
     parser.add_argument("--validation-data", default="data/processed/validation.txt")
     parser.add_argument("--validation-ratio", type=float, default=0.05)
+    parser.add_argument("--vocab-data", default="data/instructions.jsonl", help="Approved instruction/response text used only to extend the tokenizer vocabulary.")
     parser.add_argument("--steps", type=int, default=1000)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--learning-rate", type=float, default=3e-4)
@@ -86,7 +87,14 @@ def main():
         train_text, validation_text = train_text[:split], train_text[split:]
         validation_sha256 = hashlib.sha256(validation_text.encode("utf-8")).hexdigest()
 
-    tokenizer = UnicodeTokenizer.from_dict(resume_saved["tokenizer"]) if resume_saved else UnicodeTokenizer.fit(train_text + validation_text)
+    vocab_text = ""
+    if args.vocab_data:
+        vocab_path = Path(args.vocab_data)
+        if vocab_path.is_file():
+            import json
+            rows = [json.loads(line) for line in vocab_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+            vocab_text = "\\n".join(str(row.get(key, "")) for row in rows for key in ("instruction", "response"))
+    tokenizer = UnicodeTokenizer.from_dict(resume_saved["tokenizer"]) if resume_saved else UnicodeTokenizer.fit(train_text + validation_text + vocab_text)
     config = ModelConfig(vocab_size=tokenizer.vocab_size, block_size=256)
     minimum = config.block_size + 1
     train_ids = load_ids_from_text(train_text, tokenizer, "Training", minimum)
