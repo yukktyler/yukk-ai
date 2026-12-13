@@ -41,10 +41,12 @@ def main():
             sys.executable, str(ROOT / "train.py"),
             "--data", str(work / "train.txt"),
             "--validation-data", str(work / "validation.txt"),
-            "--steps", "2", "--batch-size", "2", "--eval-interval", "1",
+            "--steps", "8", "--batch-size", "2", "--eval-interval", "1",
             "--eval-batches", "1", "--block-size", "8",
             "--n-embd", "16", "--n-head", "4", "--n-layer", "1",
-            "--dropout", "0", "--checkpoint-dir", str(checkpoints),
+            "--dropout", "0", "--learning-rate", "0.001",
+            "--scheduler-patience", "0", "--early-stopping-patience", "2",
+            "--min-delta", "1000000", "--checkpoint-dir", str(checkpoints),
         ], env, ROOT)
         pretrained = checkpoints / "best.pt"
         latest = checkpoints / "latest.pt"
@@ -54,7 +56,13 @@ def main():
         assert "scheduler" in saved and "evaluations_without_improvement" in saved, (
             "Pretraining checkpoint is missing scheduler/early-stopping state"
         )
-        # Resume once to verify optimizer + plateau scheduler state are restored safely.
+        assert saved["step"] == 3 and saved["evaluations_without_improvement"] == 2, (
+            "Pretraining early stopping did not trigger at the expected evaluation"
+        )
+        assert saved["training"]["current_learning_rate"] < 0.001, (
+            "Plateau scheduler did not reduce the learning rate after stalled validation"
+        )
+        # Resume once with a larger patience budget to verify optimizer + scheduler state restoration.
         run([
             sys.executable, str(ROOT / "train.py"),
             "--data", str(work / "train.txt"),
@@ -62,9 +70,18 @@ def main():
             "--steps", "1", "--batch-size", "2", "--eval-interval", "1",
             "--eval-batches", "1", "--block-size", "8",
             "--n-embd", "16", "--n-head", "4", "--n-layer", "1",
-            "--dropout", "0", "--checkpoint-dir", str(checkpoints),
+            "--dropout", "0", "--learning-rate", "0.001",
+            "--scheduler-patience", "0", "--early-stopping-patience", "4",
+            "--min-delta", "1000000", "--checkpoint-dir", str(checkpoints),
             "--resume", str(latest),
         ], env, ROOT)
+        resumed = torch.load(latest, map_location="cpu", weights_only=True)
+        assert resumed["step"] == 4 and resumed["evaluations_without_improvement"] == 3, (
+            "Resumed pretraining did not restore early-stopping progress"
+        )
+        assert resumed["training"]["current_learning_rate"] < 0.001, (
+            "Resumed pretraining did not preserve scheduler learning rate"
+        )
 
         sft_checkpoint = checkpoints / "smoke_sft.pt"
         run([
