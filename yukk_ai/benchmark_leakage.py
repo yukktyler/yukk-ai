@@ -12,11 +12,11 @@ from pathlib import Path
 
 def normalize(text: str) -> str:
     text = unicodedata.normalize("NFC", str(text)).casefold()
-    return re.sub(r"\\s+", " ", text).strip()
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def tokens(text: str) -> set[str]:
-    return set(re.findall(r"[^\\W_]+", normalize(text), flags=re.UNICODE))
+    return set(re.findall(r"[^\W_]+", normalize(text), flags=re.UNICODE))
 
 
 def jaccard(left: str, right: str) -> float:
