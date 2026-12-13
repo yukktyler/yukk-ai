@@ -50,6 +50,7 @@ def main():
     parser.add_argument("--eval-batches", type=int, default=10)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--checkpoint-dir", default="checkpoints")
+    parser.add_argument("--resume", default="", help="Resume from a checkpoint containing model and optimizer state.")
     args = parser.parse_args()
 
     if args.steps < 1 or args.batch_size < 1 or args.eval_interval < 1 or args.eval_batches < 1:
@@ -82,6 +83,23 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = YukkLanguageModel(config).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
+    start_step = 0
+    best_val_loss = float("inf")
+    if args.resume:
+        resume_path = Path(args.resume)
+        if not resume_path.is_file():
+            raise SystemExit(f"Resume checkpoint not found: {resume_path}")
+        saved = torch.load(resume_path, map_location=device, weights_only=True)
+        saved_config = ModelConfig.from_dict(saved["config"])
+        if saved_config.to_dict() != config.to_dict():
+            raise SystemExit("Resume checkpoint model configuration does not match this run.")
+        model.load_state_dict(saved["model"], strict=True)
+        if "optimizer" not in saved:
+            raise SystemExit("Resume checkpoint has no optimizer state; use it as initialization, not --resume.")
+        optimizer.load_state_dict(saved["optimizer"])
+        start_step = int(saved.get("step", saved.get("training", {}).get("steps", 0)))
+        best_val_loss = float(saved.get("best_validation_loss", float("inf")))
+        print(f"Resumed from {resume_path} at step {start_step}")
 
     def batch():
         starts = torch.randint(0, len(train_ids) - config.block_size - 1, (args.batch_size,))
@@ -91,7 +109,11 @@ def main():
 
     model.train()
     metrics = {}
-    for step in range(1, args.steps + 1):
+    checkpoint_dir = Path(args.checkpoint_dir)
+    checkpoint_dir.mkdir(parents=True, exist_ok=True)
+    latest_path = checkpoint_dir / "latest.pt"
+    best_path = checkpoint_dir / "best.pt"
+    for step in range(start_step + 1, start_step + args.steps + 1):
         x, y = batch()
         _, loss = model(x, y)
         optimizer.zero_grad(set_to_none=True)
@@ -103,31 +125,35 @@ def main():
                 model, train_ids, val_ids, config, args.batch_size, device, args.eval_batches
             )
             print(
-                f"step {step}/{args.steps} | "
-                f"train_loss {metrics['train']:.4f} | "
+                f"step {step} | train_loss {metrics['train']:.4f} | "
                 f"val_loss {metrics['validation']:.4f} | device {device}"
             )
+            improved = metrics["validation"] < best_val_loss
+            if improved:
+                best_val_loss = metrics["validation"]
+            payload = {
+                "model": model.state_dict(),
+                "optimizer": optimizer.state_dict(),
+                "config": config.to_dict(),
+                "step": step,
+                "best_validation_loss": best_val_loss,
+                "training": {
+                    "steps": step,
+                    "seed": args.seed,
+                    "learning_rate": args.learning_rate,
+                    "validation_source": validation_source,
+                    "train_bytes": len(train_ids),
+                    "validation_bytes": len(val_ids),
+                    "final_metrics": metrics,
+                },
+            }
+            torch.save(payload, latest_path)
+            if improved:
+                torch.save(payload, best_path)
+                print(f"New best checkpoint: {best_path}")
 
-    checkpoint_dir = Path(args.checkpoint_dir)
-    checkpoint_dir.mkdir(parents=True, exist_ok=True)
-    checkpoint = checkpoint_dir / "latest.pt"
-    torch.save(
-        {
-            "model": model.state_dict(),
-            "config": config.to_dict(),
-            "training": {
-                "steps": args.steps,
-                "seed": args.seed,
-                "learning_rate": args.learning_rate,
-                "validation_source": validation_source,
-                "train_bytes": len(train_ids),
-                "validation_bytes": len(val_ids),
-                "final_metrics": metrics,
-            },
-        },
-        checkpoint,
-    )
-    print(f"Saved checkpoint: {checkpoint}")
+    print(f"Saved latest checkpoint: {latest_path}")
+    print(f"Best validation loss: {best_val_loss:.4f} | checkpoint: {best_path}")
 
 
 if __name__ == "__main__":
