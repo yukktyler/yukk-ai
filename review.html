@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07110e"><title>YUKK AI · Dataset Review</title>
+<style>
+:root{color-scheme:dark;--bg:#07110e;--panel:#0d1b16;--panel2:#11231c;--line:#254334;--green:#42e69a;--text:#edf7f1;--muted:#9bb1a3;--amber:#f5c46b;--red:#ff7b83}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{position:sticky;top:0;z-index:5;background:#07110eef;backdrop-filter:blur(16px);border-bottom:1px solid var(--line);padding:14px max(16px,calc((100vw - 980px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:850;letter-spacing:.05em}.brand span{color:var(--green)}a{color:var(--green)}main{max-width:980px;margin:auto;padding:22px 16px 60px}h1{font-size:clamp(25px,5vw,36px);margin:10px 0}.muted{color:var(--muted);line-height:1.55}.notice{border:1px solid #725b2c;background:#241e10;border-radius:13px;padding:13px;margin:16px 0;color:#f7dca4;line-height:1.5}.toolbar,.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0}.toolbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.stat{font-size:12px;color:var(--muted)}.stat b{display:block;color:var(--text);font-size:22px;margin-top:3px}.controls{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}button,select,input,textarea{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px}button{cursor:pointer}button.primary{background:var(--green);color:#062015;border-color:var(--green);font-weight:800}button:disabled{opacity:.45;cursor:not-allowed}select,input{min-width:0}label{display:grid;gap:6px;color:var(--muted);font-size:12px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}.itemhead{display:flex;justify-content:space-between;gap:10px;align-items:center}.tag{font-size:11px;border:1px solid var(--line);border-radius:20px;padding:5px 8px;color:var(--muted)}.textblock{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6;background:#08130f;border:1px solid #1c3528;border-radius:10px;padding:12px;margin:8px 0}.fieldtitle{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-top:12px}.decision{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.decision button{flex:1}.approve{border-color:#287b55;color:var(--green)}.reject{border-color:#7c3439;color:var(--red)}.pending{border-color:#715b2d;color:var(--amber)}.progress{height:7px;background:#1a3025;border-radius:10px;overflow:hidden;margin-top:9px}.progress div{height:100%;background:var(--green);width:0}.empty{padding:32px;text-align:center;color:var(--muted)}@media(max-width:650px){.toolbar{grid-template-columns:repeat(2,1fr)}.fields{grid-template-columns:1fr}header{padding:12px 14px}.toolbar{gap:8px}}
+</style></head>
+<body>
+<header><div class="brand">YUKK <span>AI</span> / REVIEW</div><a href="./">Back to chat ↗</a></header>
+<main>
+<div class="muted">Dataset quality workspace · Review every example independently before allowing model training.</div>
+<h1>Human review desk</h1>
+<div class="notice"><b>Important:</b> This tool does not approve data automatically. Read each prompt and expected answer, verify accuracy, Khmer/English quality, safety and source permission yourself. Your decisions stay in this browser until you export the files. Never approve an item you have not checked.</div>
+<div class="toolbar">
+<div class="stat">Total records<b id="total">—</b></div><div class="stat">Approved<b id="approved">0</b></div><div class="stat">Rejected<b id="rejected">0</b></div><div class="stat">Pending<b id="pending">—</b></div>
+</div>
+<div class="progress"><div id="bar"></div></div>
+<div class="card">
+<div class="fields">
+<label>Reviewer name / identifier<input id="reviewer" placeholder="Enter your name" autocomplete="name"></label>
+<label>Dataset<select id="kind"><option value="instructions">Instruction / response training data</option><option value="benchmark">Benchmark / expected answers (keep out of training)</option></select></label>
+</div>
+<div class="controls">
+<select id="filter"><option value="all">All records</option><option value="pending">Pending only</option><option value="approved">Approved only</option><option value="rejected">Rejected only</option></select>
+<select id="language"><option value="all">All languages</option><option value="khmer">Khmer</option><option value="english">English</option></select>
+<button id="prev">← Previous</button><button id="next">Next →</button>
+</div>
+<div class="muted" id="position">Loading dataset…</div>
+</div>
+<section class="card" id="record"><div class="empty">Loading examples…</div></section>
+<div class="card">
+<b>Export reviewed files</b>
+<p class="muted">Exports include reviewer, review date, decision and notes. Approval status is written only after you explicitly approve an individual record. Download both files and replace the corresponding JSONL files in GitHub, then run the dataset audit.</p>
+<div class="controls"><button class="primary" id="exportInstructions">Export instruction JSONL</button><button class="primary" id="exportBenchmark">Export benchmark JSONL</button></div>
+<div class="muted" id="exportStatus" aria-live="polite">No files exported yet.</div>
+</div>
+</main>
+<script>
+const DATA={instructions:"data/instructions.jsonl",benchmark:"data/benchmark.jsonl"};
+const state={instructions:[],benchmark:[],decisions:{instructions:{},benchmark:{}},index:0};
+const $=id=>document.getElementById(id);
+const key="yukk-ai-review-v1";
+function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function currentKind(){return $("kind").value}
+function status(kind,row){return state.decisions[kind][row.id]?.review_status||"pending"}
+function visible(){const k=currentKind(),f=$("filter").value,l=$("language").value;return state[k].filter(r=>(f==="all"||status(k,r)===f)&&(l==="all"||r.language===l));}
+function persist(){try{localStorage.setItem(key,JSON.stringify(state.decisions));}catch(e){}}
+function counts(){const rows=state[currentKind()];const n={approved:0,rejected:0,pending:0};rows.forEach(r=>n[status(currentKind(),r)]++);$("total").textContent=rows.length;$("approved").textContent=n.approved;$("rejected").textContent=n.rejected;$("pending").textContent=n.pending;const done=n.approved+n.rejected;$("bar").style.width=(rows.length?done/rows.length*100:0)+"%";}
+function render(){const k=currentKind(),rows=visible();counts();if(!rows.length){$("position").textContent="No records match this filter.";$("record").innerHTML='<div class="empty">Nothing to review in this view.</div>';return;}state.index=Math.max(0,Math.min(state.index,rows.length-1));const r=rows[state.index],d=state.decisions[k][r.id]||{};$("position").textContent=(state.index+1)+" of "+rows.length+" visible · ID "+r.id;$("record").innerHTML='<div class="itemhead"><b>'+safe(r.id)+'</b><span class="tag">'+safe(r.language)+' · '+safe(status(k,r))+'</span></div>'+(k==="instructions"?'<div class="fieldtitle">Instruction</div><div class="textblock">'+safe(r.instruction)+'</div><div class="fieldtitle">Proposed response</div><div class="textblock">'+safe(r.response)+'</div><div class="fieldtitle">Source / permission</div><div class="textblock">'+safe(r.source)+'\n'+safe(r.license)+'\nPermission declared: '+safe(r.permission_confirmed)+'</div>':'<div class="fieldtitle">Benchmark prompt</div><div class="textblock">'+safe(r.prompt)+'</div><div class="fieldtitle">Expected answer</div><div class="textblock">'+safe(r.expected)+'</div><div class="fieldtitle">Category</div><div class="textblock">'+safe(r.category)+'</div>')+'<label>Review notes<textarea id="notes" rows="3" placeholder="Explain corrections, source check, translation check, or rejection reason">'+safe(d.review_notes||"")+'</textarea></label><div class="decision"><button class="approve" id="approve">✓ Approve</button><button class="reject" id="reject">✕ Reject</button><button class="pending" id="reset">Reset to pending</button></div><p class="muted">Approve only if the answer is correct, language is natural, content is safe, and the training permission is verified. For benchmark records, independently solve the question rather than copying the expected answer.</p>';$("prev").disabled=state.index===0;$("next").disabled=state.index===rows.length-1;$("approve").onclick=()=>decide("approved",r);$("reject").onclick=()=>decide("rejected",r);$("reset").onclick=()=>decide("pending",r);}
+function decide(result,row){const k=currentKind(),reviewer=$("reviewer").value.trim();if(!reviewer){alert("Enter reviewer name first.");$("reviewer").focus();return;}if(result==="approved"&&!confirm("Have you independently verified this answer, language quality, safety, and source permission?"))return;state.decisions[k][row.id]={review_status:result,reviewer,reviewed_at:new Date().toISOString(),review_notes:$("notes").value.trim()};persist();render();}
+function move(delta){const rows=visible();state.index=Math.max(0,Math.min(rows.length-1,state.index+delta));render();}
+function exportFile(kind){const reviewer=$("reviewer").value.trim();if(!reviewer){alert("Enter reviewer name before exporting.");$("reviewer").focus();return;}const out=state[kind].map(row=>{const d=state.decisions[kind][row.id];return {...row,review_status:d?.review_status||"pending",...(d?{reviewer:d.reviewer,reviewed_at:d.reviewed_at,review_notes:d.review_notes}:{})};});const blob=new Blob([out.map(x=>JSON.stringify(x)).join("\n")+"\n"],{type:"application/x-ndjson;charset=utf-8"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=kind+".reviewed.jsonl";a.click();URL.revokeObjectURL(url);$("exportStatus").textContent=kind+": exported "+out.length+" records. Approved: "+out.filter(x=>x.review_status==="approved").length+"; rejected: "+out.filter(x=>x.review_status==="rejected").length+"; pending: "+out.filter(x=>x.review_status==="pending").length+".";}
+async function init(){try{const [a,b]=await Promise.all([fetch(DATA.instructions),fetch(DATA.benchmark)]);if(!a.ok||!b.ok)throw Error("Could not load dataset files.");for(const [k,res] of [["instructions",a],["benchmark",b]]){const raw=await res.text();state[k]=raw.split(/\r?\n/).filter(x=>x.trim()).map(x=>JSON.parse(x));}try{state.decisions=JSON.parse(localStorage.getItem(key)||"{}");}catch(e){}state.decisions.instructions ||= {};state.decisions.benchmark ||= {};render();}catch(e){$("record").innerHTML='<div class="empty">Unable to load data: '+safe(e.message)+'. Open this page from the published GitHub Pages site.</div>';$("position").textContent="Dataset load failed";}}
+$("kind").onchange=()=>{state.index=0;render()};$("filter").onchange=()=>{state.index=0;render()};$("language").onchange=()=>{state.index=0;render()};$("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);$("exportInstructions").onclick=()=>exportFile("instructions");$("exportBenchmark").onclick=()=>exportFile("benchmark");init();
+</script></body></html>
