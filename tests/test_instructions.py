@@ -22,15 +22,17 @@ def example(identifier, language, instruction, response):
 def test_bilingual_split_and_report(tmp_path):
     manifest = tmp_path / "data" / "instructions.jsonl"
     rows = [
-        example("kh1", "khmer", "សួស្តី", "ជំរាបសួរ"),
-        example("kh2", "khmer", "អរគុណ", "មិនអីទេ"),
-        example("en1", "english", "Hello", "Hi there"),
-        example("en2", "english", "Thanks", "You're welcome"),
+        {**example("kh1", "khmer", "សួស្តី", "ជំរាបសួរ"), "source": "source-a"},
+        {**example("en1", "english", "Hello", "Hi there"), "source": "source-a"},
+        {**example("kh2", "khmer", "អរគុណ", "មិនអីទេ"), "source": "source-b"},
+        {**example("en2", "english", "Thanks", "You're welcome"), "source": "source-b"},
     ]
     write_jsonl(manifest, rows)
     report = prepare_instructions(manifest, tmp_path / "out", seed=3)
     assert report["train_by_language"] == {"english": 1, "khmer": 1}
     assert report["validation_by_language"] == {"english": 1, "khmer": 1}
+    assert report["split_method"] == "source_group"
+    assert set(report["train_sources"]).isdisjoint(report["validation_sources"])
     assert (tmp_path / "out" / "train.jsonl").exists()
 
 
@@ -158,3 +160,28 @@ def test_sft_batch_uses_unique_examples_when_dataset_is_large_enough():
     assert x.shape == (8, 2)
     assert len(set(x[:, 0].tolist())) == 8
     assert y.shape == x.shape
+
+
+
+def test_source_level_split_rejects_single_source_per_language():
+    rows = [
+        {**example("kh1", "khmer", "សួស្តី", "ជំរាបសួរ"), "source": "shared"},
+        {**example("kh2", "khmer", "អរគុណ", "មិនអីទេ"), "source": "shared"},
+        {**example("en1", "english", "Hello", "Hi there"), "source": "shared"},
+        {**example("en2", "english", "Thanks", "You're welcome"), "source": "shared"},
+    ]
+    with pytest.raises(ValueError, match="distinct sources"):
+        split_instruction_examples(rows)
+
+
+def test_source_level_split_keeps_shared_source_together():
+    rows = []
+    for source in ("source-a", "source-b", "source-c", "source-d"):
+        rows.append({**example(f"{source}-kh", "khmer", f"សំណួរ {source}", f"ចម្លើយ {source}"), "source": source})
+        rows.append({**example(f"{source}-en", "english", f"Question {source}", f"Answer {source}"), "source": source})
+    train, validation = split_instruction_examples(rows, validation_ratio=0.25, seed=11)
+    train_sources = {row["source"] for row in train}
+    validation_sources = {row["source"] for row in validation}
+    assert train_sources.isdisjoint(validation_sources)
+    assert {row["language"] for row in train} == {"khmer", "english"}
+    assert {row["language"] for row in validation} == {"khmer", "english"}
