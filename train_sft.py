@@ -59,7 +59,7 @@ def tokenizer_pad_id():
 
 
 def make_batch(examples, batch_size, block_size, device):
-    selected = random.choices(examples, k=batch_size)
+    selected = random.sample(examples, k=batch_size) if batch_size <= len(examples) else random.choices(examples, k=batch_size)
     return collate_examples(selected, block_size, device)
 
 
@@ -109,12 +109,14 @@ def main():
     parser.add_argument("--steps", type=int, default=500)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--learning-rate", type=float, default=1e-4)
-    parser.add_argument("--eval-interval", type=int, default=50)
+    parser.add_argument("--eval-interval", type=int, default=25)
+    parser.add_argument("--early-stopping-patience", type=int, default=6)
+    parser.add_argument("--min-delta", type=float, default=0.005)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--checkpoint", default="checkpoints/yukk_sft.pt")
     args = parser.parse_args()
-    if min(args.steps, args.batch_size, args.eval_interval) < 1:
-        raise SystemExit("steps, batch-size and eval-interval must be positive.")
+    if min(args.steps, args.batch_size, args.eval_interval, args.early_stopping_patience) < 1 or args.min_delta < 0:
+        raise SystemExit("steps, batch-size, eval-interval and patience must be positive; min-delta must be non-negative.")
     random.seed(args.seed)
     torch.manual_seed(args.seed)
     if torch.cuda.is_available():
@@ -129,9 +131,12 @@ def main():
     train_sha256 = hashlib.sha256(Path(args.train_data).read_bytes()).hexdigest()
     validation_sha256 = hashlib.sha256(Path(args.validation_data).read_bytes()).hexdigest()
     model, tokenizer = load_initial_model(config, device, args.pretrained_checkpoint)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate, weight_decay=0.1)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="min", factor=0.5, patience=2)
     model.train()
     final_train_loss, best_val_loss = None, float("inf")
+    evaluations_without_improvement = 0
+    best_step = 0
     best_path = Path(args.checkpoint).with_name(Path(args.checkpoint).stem + "_best.pt")
     for step in range(1, args.steps + 1):
         x, y = make_batch(train_data, args.batch_size, config.block_size, device)
@@ -146,30 +151,47 @@ def main():
         if step == 1 or step % args.eval_interval == 0 or step == args.steps:
             val_loss = evaluate(model, val_data, args, device)
             print(f"step {step}/{args.steps} | train_loss {final_train_loss:.4f} | val_loss {val_loss:.4f} | device {device}")
-            if val_loss < best_val_loss:
+            scheduler.step(val_loss)
+            if val_loss < best_val_loss - args.min_delta:
                 best_val_loss = val_loss
+                best_step = step
+                evaluations_without_improvement = 0
                 best_path.parent.mkdir(parents=True, exist_ok=True)
                 torch.save({"model": model.state_dict(), "config": config.to_dict(),
                     "tokenizer": tokenizer.to_dict(), "training": {
                     "method": "response_only_sft", "steps": step, "seed": args.seed,
                     "learning_rate": args.learning_rate, "final_train_loss": final_train_loss,
-                    "final_validation_loss": val_loss, "initialized_from": args.pretrained_checkpoint,
+                    "final_validation_loss": val_loss, "best_validation_loss": best_val_loss,
+                    "best_step": best_step, "initialized_from": args.pretrained_checkpoint,
+                    "early_stopping_patience": args.early_stopping_patience, "min_delta": args.min_delta,
                     "train_examples": len(train_data), "validation_examples": len(val_data),
                     "data_sha256": {"train": train_sha256, "validation": validation_sha256},
                 }}, best_path)
                 print(f"New best SFT checkpoint: {best_path}")
+            else:
+                evaluations_without_improvement += 1
+                print(f"No validation improvement: {evaluations_without_improvement}/{args.early_stopping_patience} | lr {optimizer.param_groups[0]['lr']:.2e}")
+                if evaluations_without_improvement >= args.early_stopping_patience:
+                    print(f"Early stopping at step {step}; best step was {best_step}.")
+                    break
 
     destination = Path(args.checkpoint)
     destination.parent.mkdir(parents=True, exist_ok=True)
-    torch.save({"model": model.state_dict(), "config": config.to_dict(),
-        "tokenizer": tokenizer.to_dict(), "training": {
-        "method": "response_only_sft", "steps": args.steps, "seed": args.seed,
-        "learning_rate": args.learning_rate, "final_train_loss": final_train_loss,
-        "final_validation_loss": val_loss, "initialized_from": args.pretrained_checkpoint,
-        "train_examples": len(train_data), "validation_examples": len(val_data),
+    if not best_path.is_file():
+        raise RuntimeError("SFT did not produce a best checkpoint.")
+    best_saved = torch.load(best_path, map_location=device, weights_only=True)
+    best_saved.setdefault("training", {}).update({
+        "requested_steps": args.steps,
+        "completed_steps": step,
+        "best_step": best_step,
+        "best_validation_loss": best_val_loss,
+        "early_stopped": step < args.steps,
+        "train_examples": len(train_data),
+        "validation_examples": len(val_data),
         "data_sha256": {"train": train_sha256, "validation": validation_sha256},
-    }}, destination)
-    print(f"Saved final SFT checkpoint: {destination}")
+    })
+    torch.save(best_saved, destination)
+    print(f"Saved best-validation SFT checkpoint: {destination}")
     print(f"Best validation loss: {best_val_loss:.4f} | checkpoint: {best_path}")
 
 
