@@ -20,6 +20,7 @@ def make_benchmark(identifier, prompt, expected, language, category):
     return {
         "id": identifier, "language": language, "prompt": prompt, "expected": expected,
         "category": category, "review_status": "approved",
+        "reviewer": "Test Reviewer", "reviewed_at": "2026-01-01T00:00:00Z",
     }
 
 
