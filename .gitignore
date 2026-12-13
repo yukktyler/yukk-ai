@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+checkpoints/
+data/train.txt
+data/*.jsonl
+.DS_Store
+.env
