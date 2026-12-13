@@ -4,7 +4,7 @@
 
 YUKK AI is designed to grow into a Khmer- and English-capable assistant across web, iPhone/iPad, and desktop. Its Transformer architecture and training pipeline are implemented, but no trained model checkpoint exists yet. It does not depend on a hosted AI API as its brain.
 
-## Reality check
+See [MODEL_CARD.md](MODEL_CARD.md) for the verified model status and limitations.\n\n## Reality check
 
 A capable general-purpose assistant comparable to large commercial models cannot be trained for $0: training data, compute, evaluation, and ongoing hosting all have real costs. This repository starts with a small GPT-style language model so the architecture, tokenizer, training loop, checkpoints, and inference are ours. The first model is an educational baseline, not yet a useful ChatGPT replacement.
 
