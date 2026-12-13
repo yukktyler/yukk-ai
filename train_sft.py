@@ -132,6 +132,8 @@ def main():
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
     model.train()
     final_train_loss = None
+    best_val_loss = float('inf')
+    best_path = Path(args.checkpoint).with_name(Path(args.checkpoint).stem + '_best.pt')
     for step in range(1, args.steps + 1):
         x, y = make_batch(train_data, args.batch_size, config.block_size, device)
         _, loss = model(x, y)
@@ -145,6 +147,16 @@ def main():
         if step == 1 or step % args.eval_interval == 0 or step == args.steps:
             val_loss = evaluate(model, val_data, args, device)
             print(f"step {step}/{args.steps} | train_loss {final_train_loss:.4f} | val_loss {val_loss:.4f} | device {device}")
+            if val_loss < best_val_loss:
+                best_val_loss = val_loss
+                best_path.parent.mkdir(parents=True, exist_ok=True)
+                torch.save({"model": model.state_dict(), "config": config.to_dict(), "training": {
+                    "method": "response_only_sft", "steps": step, "seed": args.seed,
+                    "learning_rate": args.learning_rate, "final_train_loss": final_train_loss,
+                    "final_validation_loss": val_loss, "initialized_from": args.pretrained_checkpoint or None,
+                    "train_examples": len(train_data), "validation_examples": len(val_data),
+                }}, best_path)
+                print(f"New best SFT checkpoint: {best_path}")
 
     destination = Path(args.checkpoint)
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -163,7 +175,8 @@ def main():
             "validation_examples": len(val_data),
         },
     }, destination)
-    print(f"Saved SFT checkpoint: {destination}")
+    print(f"Saved final SFT checkpoint: {destination}")
+    print(f"Best validation loss: {best_val_loss:.4f} | checkpoint: {best_path}")
 
 
 if __name__ == "__main__":
