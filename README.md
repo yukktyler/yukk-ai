@@ -2,7 +2,7 @@
 
 **A personal AI model built from scratch — starting with a small, transparent research model.**
 
-YUKK AI is designed to grow into a Khmer- and English-capable assistant across web, iPhone/iPad, and desktop. Its core model is implemented and trained from randomly initialized weights. It does not depend on a hosted AI API as its brain.
+YUKK AI is designed to grow into a Khmer- and English-capable assistant across web, iPhone/iPad, and desktop. Its Transformer architecture and training pipeline are implemented, but no trained model checkpoint exists yet. It does not depend on a hosted AI API as its brain.
 
 ## Reality check
 
