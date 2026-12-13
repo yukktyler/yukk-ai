@@ -58,6 +58,11 @@ def main():
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--eval-interval", type=int, default=100)
     parser.add_argument("--eval-batches", type=int, default=10)
+    parser.add_argument("--block-size", type=int, default=256)
+    parser.add_argument("--n-embd", type=int, default=128)
+    parser.add_argument("--n-head", type=int, default=4)
+    parser.add_argument("--n-layer", type=int, default=4)
+    parser.add_argument("--dropout", type=float, default=0.1)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--checkpoint-dir", default="checkpoints")
     parser.add_argument("--resume", default="")
@@ -100,7 +105,16 @@ def main():
 
     # Fit vocabulary on training text only; validation characters must not leak.
     tokenizer = UnicodeTokenizer.from_dict(resume_saved["tokenizer"]) if resume_saved else fit_training_tokenizer(train_text)
-    config = ModelConfig(vocab_size=tokenizer.vocab_size, block_size=256)
+    try:
+        config = ModelConfig(vocab_size=tokenizer.vocab_size, block_size=args.block_size,
+                             n_embd=args.n_embd, n_head=args.n_head, n_layer=args.n_layer,
+                             dropout=args.dropout)
+    except (ValueError, TypeError) as exc:
+        raise SystemExit(f"Invalid model configuration: {exc}") from exc
+    if config.block_size < 2 or min(config.n_embd, config.n_head, config.n_layer) < 1:
+        raise SystemExit("Model dimensions must be positive and block-size must be at least 2.")
+    if not 0.0 <= config.dropout < 1.0:
+        raise SystemExit("dropout must be in [0, 1).")
     minimum = config.block_size + 1
     train_ids = load_ids_from_text(train_text, tokenizer, "Training", minimum)
     val_ids = load_ids_from_text(validation_text, tokenizer, "Validation", minimum)
@@ -121,7 +135,7 @@ def main():
         print(f"Resumed from {args.resume} at step {start_step}")
 
     def batch():
-        starts = torch.randint(0, len(train_ids) - config.block_size - 1, (args.batch_size,))
+        starts = torch.randint(0, len(train_ids) - config.block_size, (args.batch_size,))
         x = torch.stack([train_ids[i:i + config.block_size] for i in starts]).to(device)
         y = torch.stack([train_ids[i + 1:i + config.block_size + 1] for i in starts]).to(device)
         return x, y
