@@ -46,14 +46,20 @@ def load_documents(manifest_path: str | Path) -> list[PreparedDocument]:
         missing = [key for key in required if key not in item]
         if missing:
             raise ValueError(f"documents[{index}] missing fields: {', '.join(missing)}")
-        if item["language"] not in SUPPORTED_LANGUAGES:
+        if not isinstance(item["language"], str) or item["language"] not in SUPPORTED_LANGUAGES:
             raise ValueError(f"documents[{index}] language must be khmer or english.")
+        if not isinstance(item["path"], str) or not item["path"].strip():
+            raise ValueError(f"documents[{index}] path must be a non-empty string.")
+        if not isinstance(item["license"], str) or not isinstance(item["source"], str):
+            raise ValueError(f"documents[{index}] license and source must be strings.")
         if item["permission_confirmed"] is not True:
             raise ValueError(
                 f"Permission must be explicitly confirmed for documents[{index}]."
             )
-        if not str(item["license"]).strip() or not str(item["source"]).strip():
-            raise ValueError(f"documents[{index}] needs non-empty license and source.")
+        metadata = (item["license"].strip(), item["source"].strip())
+        placeholders = {"none", "null", "todo", "tbd", "replace_with_verified_license_or_permission_basis"}
+        if any(not value or value.lower() in placeholders for value in metadata):
+            raise ValueError(f"documents[{index}] needs real, non-placeholder license and source metadata.")
         relative = Path(str(item["path"]))
         if relative.is_absolute() or ".." in relative.parts:
             raise ValueError(f"Unsafe dataset path: {relative}")
