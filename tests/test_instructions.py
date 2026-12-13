@@ -82,7 +82,7 @@ def test_long_prompt_keeps_response_inside_context():
 def test_pretrained_checkpoint_initialization(tmp_path):
     from train_sft import load_initial_model
     from yukk_ai.tokenizer import UnicodeTokenizer
-    config = ModelConfig(vocab_size=4)
+    config = ModelConfig(vocab_size=5)
     source = YukkLanguageModel(config)
     tokenizer = UnicodeTokenizer.fit("abc")
     checkpoint = tmp_path / "base.pt"
