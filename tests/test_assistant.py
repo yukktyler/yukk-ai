@@ -26,3 +26,19 @@ def test_health_never_claims_untrained_checkpoint_is_ready(tmp_path):
     health=assistant.health()
     assert health["model_ready"] is False
     assert health["model_type"]=="retrieval_preview"
+
+
+def test_checkpoint_is_not_enabled_without_explicit_quality_opt_in(tmp_path, monkeypatch):
+    source=tmp_path/"instructions.jsonl"
+    source.write_text(json.dumps({"id":"safe1","language":"english","instruction":"hello","response":"Hello from reviewed retrieval."})+"\n",encoding="utf-8")
+    checkpoint=tmp_path/"checkpoint.pt"
+    checkpoint.write_bytes(b"placeholder-not-loaded")
+    monkeypatch.delenv("YUKK_ENABLE_GENERATIVE_MODEL", raising=False)
+    assistant=YukkAssistant(checkpoint=checkpoint,instructions=source)
+    health=assistant.health()
+    assert health["model_available"] is True
+    assert health["model_ready"] is False
+    assert health["generative_enabled"] is False
+    result=assistant.chat("hello","english")
+    assert result["mode"] == "retrieval"
+    assert result["model_ready"] is False
