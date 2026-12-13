@@ -25,7 +25,7 @@ def load_instruction_examples(path: str | Path) -> list[dict[str, str]]:
             raise ValueError(f"Invalid JSON on line {line_number}: {exc}") from exc
         if not isinstance(item, dict):
             raise ValueError(f"Line {line_number} must be a JSON object.")
-        required = ("id", "language", "instruction", "response", "source", "license", "permission_confirmed")
+        required = ("id", "language", "instruction", "response", "source", "license", "permission_confirmed", "category")
         missing = [key for key in required if key not in item]
         if missing:
             raise ValueError(f"Line {line_number} missing fields: {', '.join(missing)}")
@@ -33,9 +33,9 @@ def load_instruction_examples(path: str | Path) -> list[dict[str, str]]:
             raise ValueError(f"Line {line_number}: language must be khmer or english.")
         if item["permission_confirmed"] is not True:
             raise ValueError(f"Line {line_number}: permission must be explicitly confirmed.")
-        values = {key: str(item[key]).strip() for key in ("id", "instruction", "response", "source", "license")}
+        values = {key: str(item[key]).strip() for key in ("id", "instruction", "response", "source", "license", "category")}
         if any(not value or value.lower() in {"none", "null"} for value in values.values()):
-            raise ValueError(f"Line {line_number}: id, instruction, response, source and license must be non-empty.")
+            raise ValueError(f"Line {line_number}: id, instruction, response, source, license and category must be non-empty.")
         if values["id"] in seen_ids:
             raise ValueError(f"Line {line_number}: duplicate example id '{values['id']}'.")
         seen_ids.add(values["id"])
