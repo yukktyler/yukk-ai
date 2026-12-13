@@ -1,0 +1,62 @@
+# YUKK AI dataset review workflow
+
+## Why review is required
+
+Automated checks can catch malformed JSONL, duplicate IDs/prompts, missing fields,
+unsupported languages, and missing permission declarations. They cannot determine
+whether an answer is true, whether Khmer phrasing is natural, whether a translation
+is faithful, or whether a source really grants model-training permission.
+
+## Review before training
+
+For every instruction example, a human reviewer should:
+
+1. Confirm the source and exact permission/license basis for model training.
+2. Solve or independently verify the answer; do not rely only on the supplied response.
+3. Check that the Khmer or English is natural, clear, and appropriate for the task.
+4. Check that the response answers the instruction without unsupported claims.
+5. Check for personal data, secrets, copyrighted passages, and unsafe content.
+6. Record the reviewer, date, and notes in the project's review log.
+7. Mark review_status as approved only after all checks pass.
+
+A review-status field is a declaration, not cryptographic proof that review occurred.
+The project owner remains responsible for the review.
+
+## Review benchmark cases separately
+
+Benchmark prompts and expected answers should be held out from training. A reviewer
+should independently solve each case, verify the expected answer, check language
+quality, and record the result. Avoid copying the expected answer from the model's
+training response. Prefer multiple independently authored cases for each capability.
+
+## Suggested JSONL fields
+
+Instruction records retain the required fields:
+- id, language, instruction, response
+- source, license, permission_confirmed
+
+After actual human review, add:
+- review_status: approved or pending
+- reviewer: human reviewer identifier/name
+- reviewed_at: ISO date
+- optional review_notes
+
+Benchmark records retain:
+- id, language, prompt, expected, category
+
+After independent verification, add the same review fields. The audit currently
+uses only review_status=approved as a readiness gate; it does not validate
+reviewer identity, date, or the truth of the review declaration.
+
+## Run the audit
+
+Run: python scripts/audit_dataset.py
+
+The report is written to reports/data_quality.json. The command exits successfully
+when the data is structurally valid, even when it reports that the data is not ready.
+This separates a useful audit report from a false claim of training readiness.
+
+Default minimum targets are 20 instruction examples per language, 10 benchmark
+cases per language, and 4 benchmark categories. These are initial project gates,
+not scientifically validated sample-size guarantees. Passing them does not prove
+model capability.
