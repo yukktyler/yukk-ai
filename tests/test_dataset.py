@@ -79,3 +79,22 @@ def test_split_requires_both_languages(tmp_path):
     ]
     with pytest.raises(ValueError, match="khmer"):
         split_documents(docs)
+
+def test_manifest_rejects_non_string_language_and_placeholder_metadata(tmp_path):
+    relative = "data/raw/english/a.txt"
+    target = tmp_path / relative
+    target.parent.mkdir(parents=True)
+    target.write_text("sample text", encoding="utf-8")
+    docs = [{
+        "path": relative, "language": ["english"], "license": "CC0-1.0",
+        "source": "real source", "permission_confirmed": True
+    }]
+    manifest = make_manifest(tmp_path, docs)
+    with pytest.raises(ValueError, match="language must be"):
+        load_documents(manifest)
+    docs[0]["language"] = "english"
+    docs[0]["license"] = "REPLACE_WITH_VERIFIED_LICENSE_OR_PERMISSION_BASIS"
+    manifest = make_manifest(tmp_path, docs)
+    with pytest.raises(ValueError, match="non-placeholder"):
+        load_documents(manifest)
+
