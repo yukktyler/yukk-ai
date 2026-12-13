@@ -11,29 +11,36 @@ Every source must declare its language, exact license or permission basis, sourc
 
 ## Instruction / response dataset
 
-Copy `instructions.example.jsonl` to `instructions.jsonl`. Each line must be one JSON object with:
-- `id`: unique human-readable example ID;
-- `language`: `khmer` or `english`;
-- `instruction` and `response`: non-empty text;
-- `source`: URL or clear authorship description;
-- `license`: verified license identifier or permission basis;
-- `permission_confirmed`: set to true only after verifying permission for model training.
+Copy `instructions.example.jsonl` to `instructions.jsonl`. Each JSONL row requires:
+- `id`, `language` (`khmer` or `english`);
+- non-empty `instruction` and `response`;
+- `source` and verified `license`;
+- `permission_confirmed: true` only after human verification.
 
-The example file contains placeholders and false permission flags. Replace every placeholder and verify permissions before preparing data. At least two distinct examples per language are required so both languages occur in train and validation splits. Duplicate instruction/response pairs are removed.
-
-Prepare the instruction dataset:
+The example file contains placeholders and false permission flags. Replace all placeholders and verify rights before preparation. Each language needs at least two distinct examples. Duplicate instruction/response pairs are removed and splits are deterministic.
 
 ```bash
 cp data/instructions.example.jsonl data/instructions.jsonl
-python scripts/prepare_instructions.py --manifest data/instructions.jsonl --output-dir data/instructions_processed
+python scripts/prepare_instructions.py --manifest data/instructions.jsonl
 ```
 
-Run response-only supervised fine-tuning after preparing an approved dataset:
+## Training sequence
+
+First pretrain the base model from the approved language corpus:
 
 ```bash
-python train_sft.py --train-data data/instructions_processed/train.jsonl --validation-data data/instructions_processed/validation.jsonl --steps 500
+python scripts/prepare_dataset.py --manifest data/manifest.json
+python train.py --steps 1000
 ```
 
-The SFT script starts a new model from random initialization in this starter version; it does not yet load and continue from a pretrained language-model checkpoint. It masks prompt tokens from the loss and trains on response tokens only. The current byte tokenizer and 128-token context are intentionally small research settings. Long examples may be truncated; keep examples concise and inspect them. A successful run does not prove useful reasoning, factual accuracy, or commercial-model-level capability.
+Then fine-tune that checkpoint on approved instruction examples:
+
+```bash
+python train_sft.py --pretrained-checkpoint checkpoints/latest.pt --steps 500
+```
+
+The SFT script now loads the pretrained checkpoint and checks its configuration. It masks prompt tokens from loss and optimizes response tokens. If the checkpoint is missing, training stops; to deliberately start from random weights, pass `--pretrained-checkpoint ""`.
+
+The byte tokenizer and 128-token context are intentionally small research settings. Prompts are truncated from the left when necessary to preserve response tokens; long responses are truncated at the context limit. Inspect examples before training. Validation loss is a diagnostic, not proof of reasoning or factual correctness.
 
 Never train on private conversations or personal data without explicit informed consent and a clear data-governance plan.
