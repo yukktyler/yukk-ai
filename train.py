@@ -26,15 +26,28 @@ def estimate_loss(model, train_ids, val_ids, config, batch_size, device, batches
     return results
 
 
+def load_ids(path: Path, tokenizer: ByteTokenizer, label: str, minimum: int) -> torch.Tensor:
+    if not path.exists():
+        raise SystemExit(f"{label} file not found: {path}")
+    encoded = tokenizer.encode(path.read_text(encoding="utf-8"))
+    if len(encoded) <= minimum:
+        raise SystemExit(
+            f"{label} data needs more than {minimum} UTF-8 bytes; found {len(encoded)}."
+        )
+    return torch.tensor(encoded, dtype=torch.long)
+
+
 def main():
     parser = argparse.ArgumentParser(description="Train YUKK AI from random initialization.")
-    parser.add_argument("--data", default="data/train.txt")
+    parser.add_argument("--data", default="data/processed/train.txt")
+    parser.add_argument("--validation-data", default="data/processed/validation.txt")
+    parser.add_argument("--validation-ratio", type=float, default=0.05,
+                        help="Used only when --validation-data is omitted.")
     parser.add_argument("--steps", type=int, default=1000)
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--eval-interval", type=int, default=100)
     parser.add_argument("--eval-batches", type=int, default=10)
-    parser.add_argument("--validation-ratio", type=float, default=0.05)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--checkpoint-dir", default="checkpoints")
     args = parser.parse_args()
@@ -49,22 +62,22 @@ def main():
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(args.seed)
 
-    data_path = Path(args.data)
-    if not data_path.exists():
-        raise SystemExit(f"Training file not found: {data_path}. Add licensed text data first.")
     tokenizer = ByteTokenizer()
-    text = data_path.read_text(encoding="utf-8")
-    token_ids = torch.tensor(tokenizer.encode(text), dtype=torch.long)
     config = ModelConfig()
-    minimum = 2 * (config.block_size + 2)
-    if len(token_ids) < minimum:
-        raise SystemExit(f"Need at least {minimum} UTF-8 bytes for train/validation; found {len(token_ids)}.")
+    minimum = config.block_size + 1
+    train_path = Path(args.data)
+    train_ids = load_ids(train_path, tokenizer, "Training", minimum)
 
-    split_at = int(len(token_ids) * (1.0 - args.validation_ratio))
-    train_ids, val_ids = token_ids[:split_at], token_ids[split_at:]
-    for name, part in (("training", train_ids), ("validation", val_ids)):
-        if len(part) <= config.block_size + 1:
-            raise SystemExit(f"{name} split is too small for block_size={config.block_size}.")
+    if args.validation_data:
+        val_ids = load_ids(Path(args.validation_data), tokenizer, "Validation", minimum)
+        validation_source = "separate_document_split"
+    else:
+        split_at = int(len(train_ids) * (1.0 - args.validation_ratio))
+        val_ids = train_ids[split_at:]
+        train_ids = train_ids[:split_at]
+        if len(train_ids) <= minimum or len(val_ids) <= minimum:
+            raise SystemExit("Data too small for the requested train/validation split.")
+        validation_source = "tail_split_fallback"
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = YukkLanguageModel(config).to(device)
@@ -77,6 +90,7 @@ def main():
         return x, y
 
     model.train()
+    metrics = {}
     for step in range(1, args.steps + 1):
         x, y = batch()
         _, loss = model(x, y)
@@ -105,7 +119,7 @@ def main():
                 "steps": args.steps,
                 "seed": args.seed,
                 "learning_rate": args.learning_rate,
-                "validation_ratio": args.validation_ratio,
+                "validation_source": validation_source,
                 "train_bytes": len(train_ids),
                 "validation_bytes": len(val_ids),
                 "final_metrics": metrics,
