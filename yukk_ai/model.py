@@ -101,13 +101,18 @@ class YukkLanguageModel(nn.Module):
 
     @torch.no_grad()
     def generate(self, input_ids, max_new_tokens=100, temperature=0.8, top_k=40):
-        if temperature <= 0:
-            raise ValueError("temperature must be greater than zero")
+        if temperature < 0:
+            raise ValueError("temperature must be non-negative")
         self.eval()
         for _ in range(max_new_tokens):
             context = input_ids[:, -self.config.block_size:]
             logits, _ = self(context)
-            logits = logits[:, -1, :] / temperature
+            logits = logits[:, -1, :]
+            if temperature == 0:
+                next_id = torch.argmax(logits, dim=-1, keepdim=True)
+                input_ids = torch.cat((input_ids, next_id), dim=1)
+                continue
+            logits = logits / temperature
             if top_k is not None:
                 k = min(int(top_k), logits.size(-1))
                 values, _ = torch.topk(logits, k)
