@@ -58,6 +58,9 @@ def main():
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--eval-interval", type=int, default=100)
     parser.add_argument("--eval-batches", type=int, default=10)
+    parser.add_argument("--scheduler-patience", type=int, default=2)
+    parser.add_argument("--early-stopping-patience", type=int, default=10)
+    parser.add_argument("--min-delta", type=float, default=0.005)
     parser.add_argument("--block-size", type=int, default=256)
     parser.add_argument("--n-embd", type=int, default=128)
     parser.add_argument("--n-head", type=int, default=4)
@@ -67,8 +70,9 @@ def main():
     parser.add_argument("--checkpoint-dir", default="checkpoints")
     parser.add_argument("--resume", default="")
     args = parser.parse_args()
-    if min(args.steps, args.batch_size, args.eval_interval, args.eval_batches) < 1:
-        raise SystemExit("steps, batch-size, eval-interval and eval-batches must be positive.")
+    if min(args.steps, args.batch_size, args.eval_interval, args.eval_batches,
+           args.scheduler_patience, args.early_stopping_patience) < 1 or args.min_delta < 0:
+        raise SystemExit("steps, batch-size, eval intervals, patience values must be positive; min-delta must be non-negative.")
     if not 0.01 <= args.validation_ratio <= 0.5:
         raise SystemExit("validation-ratio must be between 0.01 and 0.5.")
 
@@ -121,15 +125,22 @@ def main():
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model = YukkLanguageModel(config).to(device)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
+    scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+        optimizer, mode="min", factor=0.5, patience=args.scheduler_patience
+    )
     start_step, best_val_loss = 0, float("inf")
+    evaluations_without_improvement = 0
     if resume_saved:
         saved_config = ModelConfig.from_dict(resume_saved["config"])
         if saved_config.to_dict() != config.to_dict():
             raise SystemExit("Resume checkpoint model configuration does not match this run.")
         model.load_state_dict(resume_saved["model"], strict=True)
         optimizer.load_state_dict(resume_saved["optimizer"])
+        if resume_saved.get("scheduler"):
+            scheduler.load_state_dict(resume_saved["scheduler"])
         start_step = int(resume_saved.get("step", 0))
         best_val_loss = float(resume_saved.get("best_validation_loss", float("inf")))
+        evaluations_without_improvement = int(resume_saved.get("evaluations_without_improvement", 0))
         if resume_saved.get("data_sha256") != {"train": train_sha256, "validation": validation_sha256}:
             raise SystemExit("Training data fingerprints differ from the resume checkpoint.")
         print(f"Resumed from {args.resume} at step {start_step}")
@@ -156,15 +167,25 @@ def main():
         if step == start_step + 1 or step % args.eval_interval == 0 or step == start_step + args.steps:
             metrics = estimate_loss(model, train_ids, val_ids, config, args.batch_size, device, args.eval_batches)
             print(f"step {step} | train_loss {metrics['train']:.4f} | val_loss {metrics['validation']:.4f} | device {device}")
-            improved = metrics["validation"] < best_val_loss
+            scheduler.step(metrics["validation"])
+            improved = metrics["validation"] < best_val_loss - args.min_delta
             if improved:
                 best_val_loss = metrics["validation"]
+                evaluations_without_improvement = 0
+            else:
+                evaluations_without_improvement += 1
             payload = {
                 "model": model.state_dict(), "optimizer": optimizer.state_dict(),
+                "scheduler": scheduler.state_dict(),
                 "config": config.to_dict(), "tokenizer": tokenizer.to_dict(),
                 "step": step, "best_validation_loss": best_val_loss,
+                "evaluations_without_improvement": evaluations_without_improvement,
                 "data_sha256": {"train": train_sha256, "validation": validation_sha256},
                 "training": {"steps": step, "seed": args.seed, "learning_rate": args.learning_rate,
+                             "current_learning_rate": optimizer.param_groups[0]["lr"],
+                             "scheduler": "ReduceLROnPlateau",
+                             "early_stopping_patience": args.early_stopping_patience,
+                             "min_delta": args.min_delta,
                              "train_codepoints": len(train_ids), "validation_codepoints": len(val_ids),
                              "final_metrics": metrics, "tokenizer": "unicode_codepoint_v2", "vocabulary_fit": "training_split_only",
                              "validation": "deterministic_evenly_spaced_windows"},
@@ -173,6 +194,11 @@ def main():
             if improved:
                 torch.save(payload, best_path)
                 print(f"New best checkpoint: {best_path}")
+            else:
+                print(f"No validation improvement: {evaluations_without_improvement}/{args.early_stopping_patience} | lr {optimizer.param_groups[0]['lr']:.2e}")
+                if evaluations_without_improvement >= args.early_stopping_patience:
+                    print(f"Early stopping at step {step}; best validation loss was {best_val_loss:.4f}.")
+                    break
     print(f"Saved latest checkpoint: {latest_path}")
     print(f"Best validation loss: {best_val_loss:.4f} | checkpoint: {best_path}")
 
