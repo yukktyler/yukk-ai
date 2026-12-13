@@ -98,3 +98,29 @@ def test_pretrained_checkpoint_config_mismatch(tmp_path):
     torch.save({"model": YukkLanguageModel(different).state_dict(), "config": different.to_dict()}, checkpoint)
     with pytest.raises(SystemExit, match="config does not match"):
         load_initial_model(config, "cpu", checkpoint)
+
+def test_collate_preserves_exact_examples_without_resampling():
+    from train_sft import collate_examples
+    rows = [([11, 12], [-100, 12]), ([21], [21]), ([31, 32, 33], [-100, 32, 33])]
+    x, y = collate_examples(rows, 4, "cpu")
+    assert x.tolist() == [[11, 12, 0, 0], [21, 0, 0, 0], [31, 32, 33, 0]]
+    assert y.tolist() == [[-100, 12, -100, -100], [21, -100, -100, -100],
+                          [-100, 32, 33, -100]]
+
+
+def test_sft_validation_is_deterministic_and_includes_partial_batch():
+    from types import SimpleNamespace
+    from train_sft import evaluate
+    config = ModelConfig(block_size=8, n_embd=16, n_head=4, n_layer=1, dropout=0.0)
+    model = YukkLanguageModel(config)
+    examples = [
+        ([1, 2, 3], [-100, 2, 3]),
+        ([4, 5], [-100, 5]),
+        ([6, 7, 8, 9], [-100, 7, 8, 9]),
+    ]
+    args = SimpleNamespace(batch_size=2)
+    first = evaluate(model, examples, args, "cpu")
+    second = evaluate(model, examples, args, "cpu")
+    assert first == pytest.approx(second, rel=0, abs=1e-7)
+    assert model.training
+
