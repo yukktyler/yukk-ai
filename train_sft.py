@@ -1,4 +1,4 @@
-"""Basic response-only supervised fine-tuning for the starter byte-level model."""
+"""Response-only supervised fine-tuning for YUKK AI."""
 import argparse
 import json
 from pathlib import Path
@@ -17,74 +17,106 @@ def encode_example(row, tokenizer, block_size):
     response_ids = tokenizer.encode(row["response"].strip() + "\n")
     if not response_ids:
         raise ValueError(f"Example {row.get('id', '<unknown>')} has an empty response.")
-    # The first response byte is predicted from the final prompt byte.
-    input_ids = (prompt_ids + response_ids)[:block_size]
-    target_ids = ([-100] * max(0, len(prompt_ids) - 1) + response_ids)[:block_size]
+    # Keep the end of the prompt and reserve room for at least one prompt byte.
+    response_ids = response_ids[: block_size - 1]
+    prompt_ids = prompt_ids[-(block_size - len(response_ids)) :]
+    input_ids = prompt_ids + response_ids
+    # At position i, the model predicts token i+1. Mask prompt targets only.
+    target_ids = [-100] * max(0, len(prompt_ids) - 1) + response_ids
     input_ids = input_ids[:len(target_ids)]
     if len(input_ids) < 2 or not any(token != -100 for token in target_ids[1:]):
-        raise ValueError(f"Example {row.get('id', '<unknown>')} is too long or has no response tokens within block_size.")
+        raise ValueError(f"Example {row.get('id', '<unknown>')} has no response tokens available for loss.")
     return input_ids, target_ids
 
 
 def load_examples(path, tokenizer, block_size):
-    rows = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    source = Path(path)
+    if not source.is_file():
+        raise SystemExit(f"Instruction data file not found: {source}")
+    rows = [json.loads(line) for line in source.read_text(encoding="utf-8").splitlines() if line.strip()]
     if not rows:
-        raise SystemExit(f"No instruction examples found in {path}")
-    encoded = [encode_example(row, tokenizer, block_size) for row in rows]
-    return encoded
+        raise SystemExit(f"No instruction examples found in {source}")
+    return [encode_example(row, tokenizer, block_size) for row in rows]
 
 
 def make_batch(examples, batch_size, block_size, device):
     selected = random.choices(examples, k=batch_size)
     xs, ys = [], []
     for ids, labels in selected:
-        ids = ids[:block_size]
-        labels = labels[:block_size]
         padding = block_size - len(ids)
         xs.append(ids + [0] * padding)
         ys.append(labels + [-100] * padding)
-    return torch.tensor(xs, dtype=torch.long, device=device), torch.tensor(ys, dtype=torch.long, device=device)
+    return (
+        torch.tensor(xs, dtype=torch.long, device=device),
+        torch.tensor(ys, dtype=torch.long, device=device),
+    )
+
+
+def load_initial_model(config, device, checkpoint_path=None):
+    model = YukkLanguageModel(config).to(device)
+    if checkpoint_path:
+        path = Path(checkpoint_path)
+        if not path.is_file():
+            raise SystemExit(f"Pretrained checkpoint not found: {path}")
+        saved = torch.load(path, map_location=device, weights_only=True)
+        saved_config = ModelConfig.from_dict(saved["config"])
+        if saved_config.to_dict() != config.to_dict():
+            raise SystemExit(
+                "Pretrained checkpoint config does not match this run. "
+                "Use a checkpoint created with the same model configuration."
+            )
+        model.load_state_dict(saved["model"], strict=True)
+        print(f"Initialized from pretrained checkpoint: {path}")
+    else:
+        print("WARNING: no pretrained checkpoint supplied; SFT starts from random weights.")
+    return model
 
 
 @torch.no_grad()
 def evaluate(model, examples, args, device):
     model.eval()
+    # Deterministic evaluation over every validation example; final partial batch is included.
     losses = []
-    for _ in range(args.eval_batches):
-        x, y = make_batch(examples, args.batch_size, model.config.block_size, device)
+    for start in range(0, len(examples), args.batch_size):
+        batch_examples = examples[start:start + args.batch_size]
+        x, y = make_batch(batch_examples, len(batch_examples), model.config.block_size, device)
         _, loss = model(x, y)
-        if torch.isfinite(loss):
-            losses.append(loss.item())
+        if not torch.isfinite(loss):
+            raise RuntimeError("Evaluation produced a non-finite loss.")
+        losses.append((loss.item(), len(batch_examples)))
     model.train()
-    if not losses:
-        raise RuntimeError("Evaluation produced no finite losses.")
-    return sum(losses) / len(losses)
+    return sum(value * count for value, count in losses) / sum(count for _, count in losses)
 
 
 def main():
     parser = argparse.ArgumentParser(description="Response-only SFT for YUKK AI.")
     parser.add_argument("--train-data", default="data/instructions_processed/train.jsonl")
     parser.add_argument("--validation-data", default="data/instructions_processed/validation.jsonl")
+    parser.add_argument("--pretrained-checkpoint", default="checkpoints/latest.pt",
+                        help="Base language-model checkpoint. Use an empty string to start from random weights.")
     parser.add_argument("--steps", type=int, default=500)
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--learning-rate", type=float, default=1e-4)
     parser.add_argument("--eval-interval", type=int, default=50)
-    parser.add_argument("--eval-batches", type=int, default=10)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--checkpoint", default="checkpoints/yukk_sft.pt")
     args = parser.parse_args()
-    if min(args.steps, args.batch_size, args.eval_interval, args.eval_batches) < 1:
-        raise SystemExit("steps, batch-size, eval-interval and eval-batches must be positive.")
+    if min(args.steps, args.batch_size, args.eval_interval) < 1:
+        raise SystemExit("steps, batch-size and eval-interval must be positive.")
     random.seed(args.seed)
     torch.manual_seed(args.seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed_all(args.seed)
+
     tokenizer = ByteTokenizer()
     config = ModelConfig()
     train_data = load_examples(args.train_data, tokenizer, config.block_size)
     val_data = load_examples(args.validation_data, tokenizer, config.block_size)
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = YukkLanguageModel(config).to(device)
+    model = load_initial_model(config, device, args.pretrained_checkpoint or None)
     optimizer = torch.optim.AdamW(model.parameters(), lr=args.learning_rate)
     model.train()
+    final_train_loss = None
     for step in range(1, args.steps + 1):
         x, y = make_batch(train_data, args.batch_size, config.block_size, device)
         _, loss = model(x, y)
@@ -94,16 +126,27 @@ def main():
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
+        final_train_loss = loss.item()
         if step == 1 or step % args.eval_interval == 0 or step == args.steps:
             val_loss = evaluate(model, val_data, args, device)
-            print(f"step {step}/{args.steps} | train_loss {loss.item():.4f} | val_loss {val_loss:.4f} | device {device}")
+            print(f"step {step}/{args.steps} | train_loss {final_train_loss:.4f} | val_loss {val_loss:.4f} | device {device}")
+
     destination = Path(args.checkpoint)
     destination.parent.mkdir(parents=True, exist_ok=True)
     torch.save({
         "model": model.state_dict(),
         "config": config.to_dict(),
-        "training": {"method": "response_only_sft", "steps": args.steps, "seed": args.seed,
-                     "learning_rate": args.learning_rate, "final_validation_loss": val_loss},
+        "training": {
+            "method": "response_only_sft",
+            "steps": args.steps,
+            "seed": args.seed,
+            "learning_rate": args.learning_rate,
+            "final_train_loss": final_train_loss,
+            "final_validation_loss": val_loss,
+            "initialized_from": args.pretrained_checkpoint or None,
+            "train_examples": len(train_data),
+            "validation_examples": len(val_data),
+        },
     }, destination)
     print(f"Saved SFT checkpoint: {destination}")
 
