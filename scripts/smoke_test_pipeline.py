@@ -47,7 +47,24 @@ def main():
             "--dropout", "0", "--checkpoint-dir", str(checkpoints),
         ], env, ROOT)
         pretrained = checkpoints / "best.pt"
-        assert pretrained.is_file(), "Pretraining did not produce best.pt"
+        latest = checkpoints / "latest.pt"
+        assert pretrained.is_file() and latest.is_file(), "Pretraining checkpoints are missing"
+        import torch
+        saved = torch.load(latest, map_location="cpu", weights_only=True)
+        assert "scheduler" in saved and "evaluations_without_improvement" in saved, (
+            "Pretraining checkpoint is missing scheduler/early-stopping state"
+        )
+        # Resume once to verify optimizer + plateau scheduler state are restored safely.
+        run([
+            sys.executable, str(ROOT / "train.py"),
+            "--data", str(work / "train.txt"),
+            "--validation-data", str(work / "validation.txt"),
+            "--steps", "1", "--batch-size", "2", "--eval-interval", "1",
+            "--eval-batches", "1", "--block-size", "8",
+            "--n-embd", "16", "--n-head", "4", "--n-layer", "1",
+            "--dropout", "0", "--checkpoint-dir", str(checkpoints),
+            "--resume", str(latest),
+        ], env, ROOT)
 
         sft_checkpoint = checkpoints / "smoke_sft.pt"
         run([
