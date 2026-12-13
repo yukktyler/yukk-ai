@@ -31,6 +31,7 @@ A capable general-purpose assistant comparable to large commercial models cannot
 - [x] Honest health endpoint distinguishes retrieval preview from trained Transformer
 - [x] Installable PWA shell with offline UI caching (API responses are never cached)
 - [x] Manual training pipeline with explicit dataset review gates
+- [x] Pretraining plateau learning-rate scheduling, early stopping, and resumable scheduler state
 - [ ] Conversation memory and authenticated safe tool layer
 - [ ] Hosted backend, mobile, desktop, and voice interfaces
 
@@ -66,7 +67,7 @@ python scripts/validate_corpus.py --data data/processed/validation.txt
 python train.py --steps 1000 --eval-interval 100
 ```
 
-This creates `checkpoints/latest.pt` and `checkpoints/best.pt` (lowest observed validation loss). Each evaluation saves the latest state, including optimizer state, so an interrupted run can continue with `python train.py --steps 1000 --resume checkpoints/latest.pt`. The `--steps` value is the number of additional steps.
+This creates `checkpoints/latest.pt` and `checkpoints/best.pt` (lowest observed validation loss). Pretraining now uses a validation-loss `ReduceLROnPlateau` scheduler and early stopping; defaults are `--scheduler-patience 2`, `--early-stopping-patience 10`, and `--min-delta 0.005`. Each evaluation saves the latest model, optimizer, scheduler, and early-stopping state, so an interrupted run can continue with `python train.py --steps 1000 --resume checkpoints/latest.pt`. The `--steps` value is the maximum number of additional steps, and training may stop earlier when validation loss does not improve. The CPU end-to-end smoke test verifies that a checkpoint can resume with its scheduler state.
 
 ## Stage 2 — Prepare bilingual instruction data
 
@@ -127,7 +128,7 @@ GitHub Actions runs the test suite on pushes and pull requests to `main`.
 ## Project structure
 
 - `yukk_ai/`: model, configuration, tokenizer, dataset, instruction and evaluation utilities
-- `train.py`: resumable next-token language-model pretraining with best-checkpoint tracking
+- `train.py`: resumable next-token language-model pretraining with validation scheduling, early stopping, and best-checkpoint tracking
 - `train_sft.py`: response-only supervised fine-tuning from a compatible checkpoint
 - `generate.py`: text generation from a saved checkpoint
 - `yukk_ai/assistant.py` and `yukk_ai/server.py`: local chat runtime and HTTP API
