@@ -70,7 +70,7 @@ This creates `checkpoints/latest.pt` and `checkpoints/best.pt` (lowest observed 
 
 ## Stage 2 — Prepare bilingual instruction data
 
-Dataset v1+v2 includes 56 original bilingual instruction/response examples in `data/instructions.jsonl` (28 per language). V2 additions are marked `review_status: pending`; v1 entries are also unapproved until reviewed. Review all examples and metadata before training. For future additions, verify permission and source metadata; each language needs at least two distinct examples for splitting.
+Dataset v1+v2 includes 56 original bilingual instruction/response examples in `data/instructions.jsonl` (28 per language). The current committed dataset marks all 56 instruction examples `review_status: approved`; preserve their review metadata when editing or exporting. For future additions, verify permission and source metadata and obtain an actual human review before approval. Each language needs at least two distinct examples for splitting. The three held-out benchmark cases `b02`, `b04`, and `b06` remain pending re-review and must not be copied into training data. See [docs/benchmark-review.md](docs/benchmark-review.md).
 
 ```bash
 python scripts/prepare_instructions.py --manifest data/instructions.jsonl
