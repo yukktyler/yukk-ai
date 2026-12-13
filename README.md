@@ -12,20 +12,21 @@ A capable general-purpose assistant comparable to large commercial models cannot
 
 - [x] Custom UTF-8 byte tokenizer (handles Khmer and English bytes)
 - [x] Decoder-only Transformer with causal self-attention
-- [x] Training loop from random initialization
+- [x] Language-model training from random initialization
 - [x] Checkpoint save/load and text generation
 - [x] Bilingual corpus manifest and provenance-aware preparation
 - [x] Bilingual instruction/response validation and preparation
-- [x] Response-only SFT loss masking for instruction tuning
-- [x] Initial evaluation scoring and human-reviewed improvement proposals
+- [x] Response-only SFT loss masking
+- [x] SFT initialization from a compatible pretrained checkpoint
+- [x] Human-reviewed improvement proposal workflow
 - [ ] Curated, legally usable Khmer + English training corpus
-- [ ] Larger frozen Khmer + English capability benchmark
+- [ ] Frozen bilingual capability benchmark and release evaluation
 - [ ] Conversation memory and safe tool layer
 - [ ] Web, mobile, desktop, and voice interfaces
 
-## Quick start
+## Setup
 
-Python 3.10+ is recommended.
+Python 3.10+:
 
 ```bash
 python -m venv .venv
@@ -34,9 +35,9 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-### Language-model corpus training
+## Stage 1 — Pretrain the base language model
 
-Add permission-verified source files under `data/raw/khmer/` and `data/raw/english/`, then copy and complete `data/manifest.example.json` as `data/manifest.json`:
+Add permission-verified UTF-8 files under `data/raw/khmer/` and `data/raw/english/`. Copy `data/manifest.example.json` to `data/manifest.json`, replace placeholders, and verify every source's permission for model training.
 
 ```bash
 python scripts/prepare_dataset.py --manifest data/manifest.json
@@ -45,33 +46,58 @@ python scripts/validate_corpus.py --data data/processed/validation.txt
 python train.py --steps 1000 --eval-interval 100
 ```
 
-### Instruction tuning
+This creates `checkpoints/latest.pt`.
 
-Copy `data/instructions.example.jsonl` to `data/instructions.jsonl`, replace all placeholders, and verify permission for every source before setting `permission_confirmed` to true:
+## Stage 2 — Prepare bilingual instruction data
+
+Copy `data/instructions.example.jsonl` to `data/instructions.jsonl`. Replace all placeholder content and verify source rights before setting `permission_confirmed` to true. You need at least two distinct examples per language for the initial train/validation split.
 
 ```bash
 python scripts/prepare_instructions.py --manifest data/instructions.jsonl
-python train_sft.py --steps 500 --eval-interval 50
 ```
 
-The instruction SFT stage currently initializes a fresh model rather than loading a pretrained checkpoint. It uses response-only loss masking, but the byte tokenizer and context length are still starter-scale. See [data/README.md](data/README.md) for schema and limitations.
+## Stage 3 — Fine-tune the pretrained model
+
+```bash
+python train_sft.py \
+  --pretrained-checkpoint checkpoints/latest.pt \
+  --train-data data/instructions_processed/train.jsonl \
+  --validation-data data/instructions_processed/validation.jsonl \
+  --steps 500 \
+  --checkpoint checkpoints/yukk_sft.pt
+```
+
+SFT loads the base checkpoint and verifies that its model configuration matches. It masks prompt tokens from the loss and trains on response tokens only. If no base checkpoint exists, explicitly use `--pretrained-checkpoint ""` to start from random weights; this is not recommended as a substitute for pretraining. The current byte tokenizer and 128-token context are starter-scale, so keep examples short. The script reports validation loss and stores training provenance in the checkpoint.
+
+Generate from the fine-tuned checkpoint:
+
+```bash
+python generate.py --checkpoint checkpoints/yukk_sft.pt --prompt "### Instruction (english)\\nExplain what a Transformer is.\\n### Response\\n"
+```
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+GitHub Actions runs the test suite on pushes and pull requests to `main`.
 
 ## Project structure
 
-- `yukk_ai/`: model, configuration, tokenizer, dataset and evaluation utilities
-- `train.py`: next-token language-model training from random initialization
-- `train_sft.py`: response-only supervised fine-tuning
+- `yukk_ai/`: model, configuration, tokenizer, dataset, instruction and evaluation utilities
+- `train.py`: next-token language-model pretraining
+- `train_sft.py`: response-only supervised fine-tuning from a compatible checkpoint
 - `generate.py`: text generation from a saved checkpoint
-- `data/raw/`: user-provided Khmer and English source files (not committed)
-- `data/instructions.example.jsonl`: instruction dataset template with unapproved placeholders
-- `scripts/`: corpus and instruction preparation tools
+- `data/raw/`: user-provided source data (not committed)
+- `data/instructions.example.jsonl`: unapproved instruction dataset template
+- `scripts/`: data preparation and validation tools
 - `tests/`: automated tests
 - `docs/SELF_IMPROVEMENT.md`: safe, human-reviewed improvement workflow
 
-## Important limitations
+## Limitations and data safety
 
-A tiny corpus will mostly be memorized. Training loss alone does not prove reasoning or factual accuracy. The improvement module creates proposals for human review; it does not autonomously execute code or deploy changes. Dataset scripts verify declared metadata and file handling, not the legal accuracy of license claims or the factual quality of content. Do not upload private conversations, passwords, API keys, or copyrighted corpora without permission.
+A tiny corpus will mostly be memorized. Training loss alone does not prove reasoning or factual accuracy. The improvement module creates proposals for human review; it does not autonomously execute code or deploy changes. Dataset scripts validate declared metadata and file handling, not the legal accuracy of license claims or factual quality. Do not upload private conversations, personal data, credentials, or copyrighted content without appropriate permission and informed consent.
 
-## License
-
-The source code is released under the MIT License. Training data and model checkpoints have their own provenance and licensing requirements; they are not automatically covered by this code license.
+The source code is MIT-licensed. Training data and model checkpoints have separate provenance and licensing requirements.
