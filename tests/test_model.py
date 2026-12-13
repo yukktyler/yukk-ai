@@ -72,3 +72,18 @@ def test_generation_rejects_negative_temperature():
     model = YukkLanguageModel(config)
     with pytest.raises(ValueError, match="non-negative"):
         model.generate(torch.tensor([[1, 2]]), max_new_tokens=1, temperature=-0.1)
+
+
+def test_generation_stops_at_eos_token():
+    config = ModelConfig(vocab_size=4, block_size=8, n_embd=16, n_head=4, n_layer=1, dropout=0.0)
+    model = YukkLanguageModel(config).eval()
+
+    def always_eos(input_ids, targets=None):
+        logits = torch.zeros(input_ids.size(0), input_ids.size(1), 4)
+        logits[:, :, 3] = 10.0
+        return logits, None
+
+    model.forward = always_eos
+    prompt = torch.tensor([[1, 2]], dtype=torch.long)
+    output = model.generate(prompt, max_new_tokens=8, temperature=0.0, eos_id=3)
+    assert output.tolist() == [[1, 2, 3]]
