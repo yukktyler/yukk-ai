@@ -17,13 +17,15 @@ def encode_example(row, tokenizer, block_size):
     response_ids = tokenizer.encode(row["response"].strip() + "\n")
     if not response_ids:
         raise ValueError(f"Example {row.get('id', '<unknown>')} has an empty response.")
-    # Keep the end of the prompt and reserve room for at least one prompt byte.
-    response_ids = response_ids[: block_size - 1]
-    prompt_ids = prompt_ids[-(block_size - len(response_ids)) :]
-    input_ids = prompt_ids + response_ids
-    # At position i, the model predicts token i+1. Mask prompt targets only.
+    # A causal LM consumes sequence[:-1] and predicts sequence[1:].
+    # Keep one prompt byte plus up to block_size response bytes.
+    response_ids = response_ids[:block_size]
+    prompt_capacity = block_size + 1 - len(response_ids)
+    prompt_ids = prompt_ids[-max(1, prompt_capacity):]
+    sequence = prompt_ids + response_ids
+    input_ids = sequence[:-1]
+    # First response byte is predicted from the final prompt byte.
     target_ids = [-100] * max(0, len(prompt_ids) - 1) + response_ids
-    input_ids = input_ids[:len(target_ids)]
     if len(input_ids) < 2 or not any(token != -100 for token in target_ids[1:]):
         raise ValueError(f"Example {row.get('id', '<unknown>')} has no response tokens available for loss.")
     return input_ids, target_ids
