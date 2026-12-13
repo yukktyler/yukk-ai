@@ -122,6 +122,7 @@ class YukkLanguageModel(nn.Module):
                 probs = F.softmax(logits, dim=-1)
                 next_id = torch.multinomial(probs, num_samples=1)
             if eos_id is not None:
+                next_id = torch.where(finished.unsqueeze(-1), torch.full_like(next_id, eos_id), next_id)
                 finished |= next_id.squeeze(-1).eq(eos_id)
             input_ids = torch.cat((input_ids, next_id), dim=1)
         return input_ids
