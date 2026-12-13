@@ -81,13 +81,17 @@ def test_long_prompt_keeps_response_inside_context():
 
 def test_pretrained_checkpoint_initialization(tmp_path):
     from train_sft import load_initial_model
-    config = ModelConfig()
+    from yukk_ai.tokenizer import UnicodeTokenizer
+    config = ModelConfig(vocab_size=4)
     source = YukkLanguageModel(config)
+    tokenizer = UnicodeTokenizer.fit("abc")
     checkpoint = tmp_path / "base.pt"
-    torch.save({"model": source.state_dict(), "config": config.to_dict()}, checkpoint)
-    loaded = load_initial_model(config, "cpu", checkpoint)
+    torch.save({"model": source.state_dict(), "config": config.to_dict(),
+                "tokenizer": tokenizer.to_dict()}, checkpoint)
+    loaded, restored_tokenizer = load_initial_model(config, "cpu", checkpoint)
     for key, value in source.state_dict().items():
         assert torch.equal(value, loaded.state_dict()[key])
+    assert restored_tokenizer.decode(restored_tokenizer.encode("abc")) == "abc"
 
 
 def test_pretrained_checkpoint_config_mismatch(tmp_path):
@@ -95,7 +99,9 @@ def test_pretrained_checkpoint_config_mismatch(tmp_path):
     config = ModelConfig()
     different = ModelConfig(n_embd=64, n_head=4)
     checkpoint = tmp_path / "base.pt"
-    torch.save({"model": YukkLanguageModel(different).state_dict(), "config": different.to_dict()}, checkpoint)
+    from yukk_ai.tokenizer import UnicodeTokenizer
+    torch.save({"model": YukkLanguageModel(different).state_dict(), "config": different.to_dict(),
+                "tokenizer": UnicodeTokenizer.fit("abc").to_dict()}, checkpoint)
     with pytest.raises(SystemExit, match="config does not match"):
         load_initial_model(config, "cpu", checkpoint)
 
