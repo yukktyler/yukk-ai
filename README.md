@@ -15,7 +15,9 @@ A capable general-purpose assistant comparable to large commercial models cannot
 - [x] Training loop from random initialization
 - [x] Checkpoint save/load and text generation
 - [ ] Curated, legally usable Khmer + English training corpus
-- [ ] Evaluation suite and instruction-tuning data
+- [x] Initial evaluation scoring and human-reviewed improvement proposals
+- [x] Corpus inspection and held-out validation loss during training
+- [ ] Larger frozen Khmer + English capability benchmark and instruction-tuning data
 - [ ] Conversation memory and safe tool layer
 - [ ] Web, mobile, desktop, and voice interfaces
 
@@ -30,10 +32,11 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Put plain-text training material that you have permission to use in `data/train.txt`. Then run:
+Put plain-text training material that you have permission to use in `data/train.txt`. Inspect it first, then train with a held-out validation split:
 
 ```bash
-python train.py --steps 1000
+python scripts/validate_corpus.py --data data/train.txt
+python train.py --steps 1000 --eval-interval 100
 python generate.py --prompt "សួស្តី" --checkpoint checkpoints/latest.pt
 ```
 
@@ -41,15 +44,16 @@ The starter configuration is intentionally small and CPU-friendly. A free notebo
 
 ## Project structure
 
-- `yukk_ai/`: model, configuration, and tokenizer
+- `yukk_ai/`: model, configuration, tokenizer, corpus checks, evaluation, and improvement proposals
 - `train.py`: training from scratch
 - `generate.py`: sampling from a saved checkpoint
 - `data/`: user-provided training corpus (not committed)
-- `tests/`: basic model checks
+- `tests/`: model, corpus, evaluation, and improvement checks
+- `docs/SELF_IMPROVEMENT.md`: safe, human-reviewed improvement workflow
 
 ## Important next step
 
-A model trained on a tiny corpus will mostly memorize that corpus. Before expecting helpful answers, we need a substantial, clean, licensed dataset and repeatable evaluation. Training loss alone does not prove reasoning or factual accuracy.
+A model trained on a tiny corpus will mostly memorize that corpus. Before expecting helpful answers, we need a substantial, clean, licensed dataset and repeatable evaluation. Training loss alone does not prove reasoning or factual accuracy. The training script now reports both training and held-out validation loss. This is an early diagnostic, not a benchmark against commercial assistants. The improvement module creates proposals for human review; it does not autonomously execute code or deploy changes.
 
 ## License
 
