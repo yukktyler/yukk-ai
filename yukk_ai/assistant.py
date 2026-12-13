@@ -66,7 +66,6 @@ class YukkAssistant:
             if self.tokenizer.vocab_size != self.config.vocab_size:
                 raise ValueError("Checkpoint tokenizer vocabulary does not match model config.")
             self.model = YukkLanguageModel(self.config).to(self.device)
-            self.model = YukkLanguageModel(self.config).to(self.device)
             self.model.load_state_dict(saved["model"], strict=True)
             self.model.eval()
         except Exception as exc:
@@ -100,7 +99,8 @@ class YukkAssistant:
         ids = self.tokenizer.encode(prompt)[-self.config.block_size:]
         input_ids = torch.tensor([ids or [32]], dtype=torch.long, device=self.device)
         with torch.no_grad():
-            output = self.model.generate(input_ids, max_new_tokens=max(1, min(int(max_new_tokens), 256)), temperature=0.0)
+            output = self.model.generate(input_ids, max_new_tokens=max(1, min(int(max_new_tokens), 256)),
+                                          temperature=0.0, eos_id=self.tokenizer.eos_id)
         answer = self.tokenizer.decode(output[0, len(input_ids[0]):].tolist()).strip()
         return {"answer": answer or "I cannot produce an answer yet.", "mode": "generative",
                 "model_ready": True, "confidence": None, "source": None}
