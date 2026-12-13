@@ -37,6 +37,9 @@ def run(checkpoint, cases, max_new_tokens, temperature, device):
     if "tokenizer" not in saved:
         raise ValueError("Checkpoint has no Unicode tokenizer; it is a legacy byte-token model.")
     tokenizer = UnicodeTokenizer.from_dict(saved["tokenizer"])
+    if tokenizer.vocab_size != config.vocab_size:
+        raise ValueError("Checkpoint tokenizer vocabulary does not match model config.")
+    model = YukkLanguageModel(config).to(device)
     model = YukkLanguageModel(config).to(device)
     model.load_state_dict(saved["model"], strict=True)
     model.eval()
