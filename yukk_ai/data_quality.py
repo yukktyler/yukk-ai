@@ -80,7 +80,12 @@ def audit_dataset(
             f"{min_benchmark_categories}."
         )
 
-    pending_review = sum(row.get("review_status") != "approved" for row in instructions)
+    instruction_review_status = {}
+    for line in Path(instruction_path).read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            raw = json.loads(line)
+            instruction_review_status[raw["id"]] = raw.get("review_status")
+    pending_review = sum(instruction_review_status.get(row["id"]) != "approved" for row in instructions)
     if pending_review:
         warnings.append(
             f"{pending_review} instruction examples are not explicitly marked "
