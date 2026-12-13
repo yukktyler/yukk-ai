@@ -18,8 +18,6 @@ def instruction(identifier, language, question, answer, approved=False):
         row["review_status"] = "approved"
         row["reviewer"] = "Test Reviewer"
         row["reviewed_at"] = "2026-01-01T00:00:00Z"
-        row["reviewer"] = "Test Reviewer"
-        row["reviewed_at"] = "2026-01-01T00:00:00Z"
     return row
 
 
@@ -28,6 +26,8 @@ def benchmark(identifier, language, prompt, expected, category, approved=False):
            "expected": expected, "category": category}
     if approved:
         row["review_status"] = "approved"
+        row["reviewer"] = "Test Reviewer"
+        row["reviewed_at"] = "2026-01-01T00:00:00Z"
     return row
 
 
