@@ -71,8 +71,8 @@ def main():
     parser.add_argument("--resume", default="")
     args = parser.parse_args()
     if min(args.steps, args.batch_size, args.eval_interval, args.eval_batches,
-           args.scheduler_patience, args.early_stopping_patience) < 1 or args.min_delta < 0:
-        raise SystemExit("steps, batch-size, eval intervals, patience values must be positive; min-delta must be non-negative.")
+           args.early_stopping_patience) < 1 or args.scheduler_patience < 0 or args.min_delta < 0:
+        raise SystemExit("steps, batch-size, eval intervals and early-stopping patience must be positive; scheduler patience and min-delta must be non-negative.")
     if not 0.01 <= args.validation_ratio <= 0.5:
         raise SystemExit("validation-ratio must be between 0.01 and 0.5.")
 
