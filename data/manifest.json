@@ -1,0 +1,35 @@
+{
+  "dataset_name": "YUKK AI Khmer-English Original Seed Corpus",
+  "dataset_version": "1.0.0",
+  "maintainer": "YUKK AI project",
+  "documents": [
+    {
+      "path": "data/raw/khmer/khmer-v1-foundations.txt",
+      "language": "khmer",
+      "license": "Original project-generated text; authorized for YUKK AI project use by requester",
+      "source": "Created specifically for YUKK AI Dataset v1; no third-party source used",
+      "permission_confirmed": true
+    },
+    {
+      "path": "data/raw/khmer/khmer-v1-practical.txt",
+      "language": "khmer",
+      "license": "Original project-generated text; authorized for YUKK AI project use by requester",
+      "source": "Created specifically for YUKK AI Dataset v1; no third-party source used",
+      "permission_confirmed": true
+    },
+    {
+      "path": "data/raw/english/english-v1-foundations.txt",
+      "language": "english",
+      "license": "Original project-generated text; authorized for YUKK AI project use by requester",
+      "source": "Created specifically for YUKK AI Dataset v1; no third-party source used",
+      "permission_confirmed": true
+    },
+    {
+      "path": "data/raw/english/english-v1-practical.txt",
+      "language": "english",
+      "license": "Original project-generated text; authorized for YUKK AI project use by requester",
+      "source": "Created specifically for YUKK AI Dataset v1; no third-party source used",
+      "permission_confirmed": true
+    }
+  ]
+}
