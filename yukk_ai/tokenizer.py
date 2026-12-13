@@ -1,17 +1,24 @@
-"""Unicode code-point tokenizer with explicit EOS support for Khmer/English starter models.
+"""Unicode code-point tokenizer with NFC normalization and explicit EOS support.
 
-This is not a learned subword tokenizer. Combining marks remain separate tokens and
-unseen code points map to UNK. Character ids stay stable; EOS is appended after them.
+Version 3 normalizes text to Unicode NFC before fitting and encoding. Legacy v1/v2
+vocabularies retain their original behavior when loaded from existing checkpoints.
+This remains a code-point tokenizer, not a learned subword tokenizer.
 """
 from __future__ import annotations
+
+import unicodedata
 
 
 class UnicodeTokenizer:
     PAD_ID = 0
     UNK_ID = 1
 
-    def __init__(self, characters: list[str], include_eos: bool = True):
-        unique = sorted({ch for ch in characters if ch})
+    def __init__(self, characters: list[str], include_eos: bool = True, normalize_nfc: bool = True):
+        self.normalize_nfc = normalize_nfc
+        source = [unicodedata.normalize("NFC", ch) if normalize_nfc else ch for ch in characters]
+        unique = sorted({ch for ch in source if ch})
+        if any(len(ch) != 1 for ch in unique):
+            raise ValueError("Tokenizer vocabulary entries must each be one Unicode code point.")
         self.id_to_char = ["", "�"] + unique
         self.char_to_id = {ch: i + 2 for i, ch in enumerate(unique)}
         self.include_eos = include_eos
@@ -21,7 +28,8 @@ class UnicodeTokenizer:
 
     @classmethod
     def fit(cls, text: str) -> "UnicodeTokenizer":
-        return cls(list(text), include_eos=True)
+        normalized = unicodedata.normalize("NFC", text)
+        return cls(list(normalized), include_eos=True, normalize_nfc=True)
 
     @classmethod
     def from_dict(cls, data: dict) -> "UnicodeTokenizer":
@@ -29,17 +37,24 @@ class UnicodeTokenizer:
         if not isinstance(chars, list) or any(not isinstance(ch, str) or len(ch) != 1 for ch in chars):
             raise ValueError("Invalid serialized Unicode tokenizer vocabulary.")
         tokenizer_type = data.get("type", "unicode_codepoint_v1")
-        if tokenizer_type not in {"unicode_codepoint_v1", "unicode_codepoint_v2"}:
+        if tokenizer_type not in {"unicode_codepoint_v1", "unicode_codepoint_v2", "unicode_codepoint_v3"}:
             raise ValueError("Unsupported serialized Unicode tokenizer type.")
-        tokenizer = cls(chars, include_eos=(tokenizer_type == "unicode_codepoint_v2"))
+        is_v3 = tokenizer_type == "unicode_codepoint_v3"
+        tokenizer = cls(
+            chars,
+            include_eos=(tokenizer_type in {"unicode_codepoint_v2", "unicode_codepoint_v3"}),
+            normalize_nfc=is_v3,
+        )
         if data.get("vocab_size") != tokenizer.vocab_size:
             raise ValueError("Tokenizer vocabulary size does not match its contents.")
         return tokenizer
 
     def to_dict(self) -> dict:
         chars = self.id_to_char[2:-1] if self.include_eos else self.id_to_char[2:]
-        return {"type": "unicode_codepoint_v2" if self.include_eos else "unicode_codepoint_v1",
-                "vocab_size": self.vocab_size, "characters": chars}
+        version = "unicode_codepoint_v3" if self.normalize_nfc else (
+            "unicode_codepoint_v2" if self.include_eos else "unicode_codepoint_v1"
+        )
+        return {"type": version, "vocab_size": self.vocab_size, "characters": chars}
 
     @property
     def eos_id(self) -> int | None:
@@ -50,6 +65,8 @@ class UnicodeTokenizer:
         return len(self.id_to_char)
 
     def encode(self, text: str) -> list[int]:
+        if self.normalize_nfc:
+            text = unicodedata.normalize("NFC", text)
         return [self.char_to_id.get(ch, self.UNK_ID) for ch in text]
 
     def decode(self, token_ids: list[int]) -> str:
@@ -59,7 +76,8 @@ class UnicodeTokenizer:
             if idx <= self.PAD_ID or idx == self.eos_id:
                 continue
             chars.append(self.id_to_char[idx] if idx < len(self.id_to_char) else "�")
-        return "".join(chars)
+        text = "".join(chars)
+        return unicodedata.normalize("NFC", text) if self.normalize_nfc else text
 
 
 class ByteTokenizer:
