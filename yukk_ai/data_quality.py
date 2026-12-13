@@ -14,7 +14,7 @@ from yukk_ai.instructions import load_instruction_examples
 
 
 def _normalise(text: str) -> str:
-    return re.sub(r"\\s+", " ", text).strip().casefold()
+    return re.sub(r"\s+", " ", text).strip().casefold()
 
 
 def _load_benchmark(path: str | Path) -> list[dict[str, str]]:
