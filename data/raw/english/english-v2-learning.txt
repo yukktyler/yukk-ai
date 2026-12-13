@@ -1,0 +1,9 @@
+YUKK AI Dataset v2 — English learning and problem solving
+
+Effective learning uses clear goals, regular practice, and feedback. A large topic can be divided into smaller lessons. Learners can test their understanding by explaining an idea in their own words and solving a new example. When an answer is wrong, reviewing the cause of the error is more useful than memorizing the corrected answer alone.
+
+A structured problem-solving process begins by defining the problem precisely. Gather relevant information, separate known facts from assumptions, identify missing information, and develop possible approaches. Compare the likely consequences of each option before choosing one. After acting, review the result and revise the approach if necessary. Conclusions should not claim more than the available evidence supports.
+
+In mathematics, showing the calculation and units makes an answer easier to verify. A percentage expresses a part per hundred. Average speed is distance divided by elapsed time. Gross profit on a product is its selling price minus its direct product cost; it is not the same as net profit because other operating expenses, taxes, and costs may still need to be deducted. State assumptions when a question does not provide enough detail.
+
+Scientific reasoning involves observation, a clear question, a testable hypothesis, an experiment, and an evaluation of results. One observation rarely proves a broad claim. Consider measurement error, alternative explanations, sample size, and whether another person can reproduce the result. Update a hypothesis when stronger evidence becomes available.
