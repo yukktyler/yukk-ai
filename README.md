@@ -79,7 +79,7 @@ SFT loads the base checkpoint and verifies that its model configuration matches.
 Generate from the fine-tuned checkpoint:
 
 ```bash
-python generate.py --checkpoint checkpoints/yukk_sft.pt --prompt "### Instruction (english)\\nExplain what a Transformer is.\\n### Response\\n"
+python generate.py --checkpoint checkpoints/yukk_sft.pt --prompt "### Instruction (english)"
 ```
 
 ## Frozen bilingual benchmark
@@ -116,7 +116,10 @@ GitHub Actions runs the test suite on pushes and pull requests to `main`.
 - `yukk_ai/`: model, configuration, tokenizer, dataset, instruction and evaluation utilities
 - `train.py`: resumable next-token language-model pretraining with best-checkpoint tracking
 - `train_sft.py`: response-only supervised fine-tuning from a compatible checkpoint
-- `generate.py`: text generation from a saved checkpoint\n- `yukk_ai/assistant.py` and `yukk_ai/server.py`: local chat runtime and HTTP API\n- `index.html`: responsive bilingual chat interface\n- `.github/workflows/train-model.yml`: gated manual training and evaluation workflow
+- `generate.py`: text generation from a saved checkpoint
+- `yukk_ai/assistant.py` and `yukk_ai/server.py`: local chat runtime and HTTP API
+- `index.html`: responsive bilingual chat interface
+- `.github/workflows/train-model.yml`: gated manual training and evaluation workflow
 - `evaluate_benchmark.py`: frozen bilingual exact-match regression benchmark
 - `data/raw/`: original bilingual seed corpus v1 and v2 (8 documents)
 - `data/manifest.json`: corpus provenance metadata
