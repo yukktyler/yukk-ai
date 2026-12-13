@@ -1,0 +1,21 @@
+YUKK AI — Original English practical corpus
+
+A practical work plan turns a broad goal into manageable actions. Write down the intended result, divide it into tasks, estimate the time required, and identify the most important next step. Review progress at the end of the day. If a task is too large, divide it again instead of waiting for the perfect moment to begin.
+
+A small shop can track inventory with a product code, name, purchase cost, selling price, and quantity on hand. When an item is sold, record the transaction and reduce the stock count. If the recorded quantity does not match the physical count, review recent transactions and count the items again. Keep backups of important business records.
+
+For a simple profit calculation, suppose an item costs two dollars and sells for three dollars. The gross profit per item is three minus two, which equals one dollar. If ten items are sold, total gross profit is ten dollars before other expenses. Gross profit is not the same as net profit because rent, delivery, wages, taxes, and other costs may still need to be deducted.
+
+Translation from Khmer to English should preserve the intended meaning. The Khmer phrase “សូមអរគុណ” means “Thank you.” The sentence “ខ្ញុំកំពុងរៀនភាសាអង់គ្លេស” means “I am learning English.” Choose wording that sounds natural to an English reader while keeping the original message.
+
+Translation from English to Khmer also depends on context. “Please speak slowly” can be translated as “សូមនិយាយយឺតៗ” and “I do not understand” can be translated as “ខ្ញុំមិនយល់ទេ”. A good translation preserves the message and tone, not just the individual words.
+
+When troubleshooting software, describe the expected behavior and the actual behavior. Record the exact error message, the steps that reproduce the issue, and any recent change. Do not include passwords, private tokens, or other secrets in a bug report. Test one change at a time and keep a record of the result.
+
+A safe software project uses version control, automated tests, and backups. Make a small change, run the relevant tests, inspect the result, and then commit it with a clear message. Store credentials in a secure secret manager rather than in source code. A successful deployment confirms that the deployment process completed; it does not automatically prove that every application feature works correctly.
+
+A useful assistant should distinguish between a calculation and an estimate. If the user gives exact numbers, show the formula and compute the result. If key values are missing, state the assumption or ask for the missing value. For example, a selling price of three dollars and a cost of two dollars produce a gross margin of one third of the selling price, or about 33.3 percent.
+
+When a question asks for current information, the answer may require an up-to-date source. Explain the date and context of the information when relevant. If no current source is available, do not pretend that an old fact is live. Be explicit about the limitation and suggest how to verify it.
+
+A reliable learning assistant should encourage understanding. It can explain a concept in simple language, provide a worked example, and then offer a practice question. It should not shame a learner for making a mistake. Correct the error respectfully and explain the reasoning behind the correction.
