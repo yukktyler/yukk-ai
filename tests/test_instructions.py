@@ -16,7 +16,8 @@ def write_jsonl(path, rows):
 def example(identifier, language, instruction, response):
     return {"id": identifier, "language": language, "instruction": instruction, "response": response,
             "source": "synthetic test fixture", "license": "test-only", "category": "conversation",
-            "permission_confirmed": True, "review_status": "approved", "reviewer": "test-reviewer",\n            "reviewed_at": "2026-01-01T00:00:00Z"}
+            "permission_confirmed": True, "review_status": "approved", "reviewer": "test-reviewer",
+            "reviewed_at": "2026-01-01T00:00:00Z"}
 
 
 def test_bilingual_split_and_report(tmp_path):
