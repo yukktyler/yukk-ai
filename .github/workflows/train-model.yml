@@ -50,7 +50,7 @@ jobs:
           python scripts/validate_corpus.py --data data/processed/train.txt
           python scripts/validate_corpus.py --data data/processed/validation.txt
       - name: Pretrain YUKK Transformer
-        run: python train.py --steps "$PRETRAIN_STEPS" --eval-interval 100 --vocab-data data/instructions.jsonl --checkpoint-dir checkpoints
+        run: python train.py --steps "$PRETRAIN_STEPS" --eval-interval 100 --checkpoint-dir checkpoints
       - name: Fine-tune YUKK Transformer
         run: python train_sft.py --pretrained-checkpoint checkpoints/best.pt --steps "$SFT_STEPS" --eval-interval 25 --early-stopping-patience 6 --min-delta 0.005 --checkpoint checkpoints/yukk_sft.pt
       - name: Run bilingual benchmark
