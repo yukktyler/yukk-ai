@@ -144,3 +144,18 @@ def test_pretraining_tokenizer_fits_training_text_only():
     tokenizer = fit_training_tokenizer("hello សួស្តី")
     assert tokenizer.encode("hello")
     assert tokenizer.encode("🙂") == [UnicodeTokenizer.UNK_ID]
+
+
+def test_benchmark_summary_separates_review_status_from_language_and_category():
+    from evaluate_benchmark import summarize
+    rows = [
+        {"id": "approved-en", "language": "english", "category": "basic", "review_status": "approved",
+         "passed": True, "normalized_exact_match": True, "character_f1": 1.0, "empty_output": False},
+        {"id": "pending-km", "language": "khmer", "category": "translation", "review_status": "pending",
+         "passed": False, "normalized_exact_match": False, "character_f1": 0.2, "empty_output": False},
+    ]
+    summary = summarize(rows)
+    assert summary["overall"]["total"] == 2
+    assert summary["review:approved"]["total"] == 1
+    assert summary["review:pending"]["total"] == 1
+    assert summary["review:pending"]["exact_accuracy"] == 0.0
