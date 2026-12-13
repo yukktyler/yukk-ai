@@ -100,24 +100,28 @@ class YukkLanguageModel(nn.Module):
         return logits, loss
 
     @torch.no_grad()
-    def generate(self, input_ids, max_new_tokens=100, temperature=0.8, top_k=40):
+    def generate(self, input_ids, max_new_tokens=100, temperature=0.8, top_k=40, eos_id=None):
         if temperature < 0:
             raise ValueError("temperature must be non-negative")
         self.eval()
+        finished = torch.zeros(input_ids.size(0), dtype=torch.bool, device=input_ids.device)
         for _ in range(max_new_tokens):
+            if eos_id is not None and bool(finished.all()):
+                break
             context = input_ids[:, -self.config.block_size:]
             logits, _ = self(context)
             logits = logits[:, -1, :]
             if temperature == 0:
                 next_id = torch.argmax(logits, dim=-1, keepdim=True)
-                input_ids = torch.cat((input_ids, next_id), dim=1)
-                continue
-            logits = logits / temperature
-            if top_k is not None:
-                k = min(int(top_k), logits.size(-1))
-                values, _ = torch.topk(logits, k)
-                logits[logits < values[:, [-1]]] = float("-inf")
-            probs = F.softmax(logits, dim=-1)
-            next_id = torch.multinomial(probs, num_samples=1)
+            else:
+                logits = logits / temperature
+                if top_k is not None:
+                    k = min(int(top_k), logits.size(-1))
+                    values, _ = torch.topk(logits, k)
+                    logits[logits < values[:, [-1]]] = float("-inf")
+                probs = F.softmax(logits, dim=-1)
+                next_id = torch.multinomial(probs, num_samples=1)
+            if eos_id is not None:
+                finished |= next_id.squeeze(-1).eq(eos_id)
             input_ids = torch.cat((input_ids, next_id), dim=1)
         return input_ids
