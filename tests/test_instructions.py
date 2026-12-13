@@ -66,8 +66,8 @@ def test_response_only_masking():
     assert any(value != -100 for value in labels)
     assert len(ids) == len(labels)
     first_response_target = next(i for i, value in enumerate(labels) if value != -100)
-    assert ids[first_response_target] == ByteTokenizer().encode("\\n")[0]
-    assert labels[first_response_target] == ByteTokenizer().encode("ចម្លើយ\\n")[0]
+    assert ids[first_response_target] == ByteTokenizer().encode("\n")[0]
+    assert labels[first_response_target] == ByteTokenizer().encode("ចម្លើយ")[0]
 
 
 def test_long_prompt_keeps_response_inside_context():
