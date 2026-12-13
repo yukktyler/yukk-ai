@@ -10,7 +10,7 @@ def write_jsonl(path, rows):
 def make_instruction(identifier, prompt, response, language):
     return {
         "id": identifier, "language": language, "instruction": prompt, "response": response,
-        "source": "test source", "license": "test license", "permission_confirmed": True,
+        "source": "test source", "license": "test license", "permission_confirmed": True, "category": "general_knowledge",
         "review_status": "approved", "reviewer": "Test Reviewer",
         "reviewed_at": "2026-01-01T00:00:00Z",
     }
