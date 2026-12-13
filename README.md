@@ -85,7 +85,7 @@ python train_sft.py \
   --checkpoint checkpoints/yukk_sft.pt
 ```
 
-SFT loads the base checkpoint and verifies that its model configuration matches. It masks prompt tokens from the loss and trains on response tokens only. If no base checkpoint exists, explicitly use `--pretrained-checkpoint ""` to start from random weights; this is not recommended as a substitute for pretraining. The Unicode code-point tokenizer and 256-token context are still starter-scale; the current tokenizer version also reserves a dedicated EOS token for response termination. Unknown code points map to UNK; keep examples within the context window. The script reports validation loss, stores training provenance, and writes both the final checkpoint and `checkpoints/yukk_sft_best.pt` (lowest validation loss).
+SFT loads the base checkpoint and verifies that its model configuration matches. It masks prompt tokens from the loss and trains on response tokens only. If no base checkpoint exists, explicitly use `--pretrained-checkpoint ""` to start from random weights; this is not recommended as a substitute for pretraining. The Unicode code-point tokenizer is fitted only on the training split (not validation or benchmark data), and the 256-token context is still starter-scale; the current tokenizer version also reserves a dedicated EOS token for response termination. Unknown code points map to UNK; keep examples within the context window. The script reports validation loss, stores training provenance, and writes both the final checkpoint and `checkpoints/yukk_sft_best.pt` (lowest validation loss).
 
 Generate from the fine-tuned checkpoint:
 
