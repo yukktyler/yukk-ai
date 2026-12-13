@@ -2,7 +2,7 @@
 
 **A personal AI model built from scratch — starting with a small, transparent research model.**
 
-YUKK AI is designed to grow into a Khmer- and English-capable assistant across web, iPhone/iPad, and desktop. Its Transformer architecture and training pipeline are implemented, but no trained model checkpoint exists yet. It does not depend on a hosted AI API as its brain.
+YUKK AI is designed to grow into a Khmer- and English-capable assistant across web, iPhone/iPad, and desktop. Its Transformer architecture and training pipeline are implemented, and an initial small training run produced checkpoint artifacts. That run scored 0/28 on the starter benchmark, so generative inference remains disabled by default. It does not depend on a hosted AI API as its brain.
 
 See [MODEL_CARD.md](MODEL_CARD.md) for the verified model status and limitations.
 
@@ -113,7 +113,7 @@ Run the structural and readiness audit before expanding or training on data:
 python scripts/audit_dataset.py
 ```
 
-The report is written to `reports/data_quality.json`. It checks bilingual counts, benchmark category coverage, duplicate benchmark prompts, and explicit review status. Current v1+v2 data is expected to report `needs_review`: the 56 instruction examples and 28 benchmark cases have not yet been independently reviewed. See `docs/DATA_REVIEW.md` before marking records approved. The audit cannot verify truth, legal permissions, or the quality of a review. The manual `YUKK AI gated training` GitHub Actions workflow refuses to train until both data gates pass; it then pretrains, fine-tunes, runs the benchmark, and uploads checkpoint artifacts. The latest run completed (1,000 pretraining steps and 500 SFT steps) and produced checkpoints, but scored 0/28 exact matches (0%). A follow-up code update adds a dedicated EOS token and stops generation at that boundary; it requires a fresh training run. Therefore the runtime keeps generative inference disabled by default and uses retrieval preview. This small benchmark is only a regression check, not a general intelligence score.
+The report is written to `reports/data_quality.json`. It checks bilingual counts, benchmark category coverage, duplicate benchmark prompts, explicit review status, and review evidence (a named reviewer plus a valid ISO-8601 `reviewed_at` timestamp for every approved row). The current committed dataset has 56 approved instruction examples, 25 approved benchmark cases, and 3 benchmark cases (`b02`, `b04`, `b06`) pending re-review. These approval fields are declared metadata: the audit cannot verify factual truth, legal permissions, or whether a human review was genuinely performed. See `docs/DATA_REVIEW.md` and `docs/benchmark-review.md` before changing review decisions. The manual `YUKK AI gated training` GitHub Actions workflow refuses to train until both data gates pass; it then pretrains, fine-tunes, runs the benchmark, and uploads checkpoint artifacts. The initial EOS-enabled run completed 1,000 pretraining steps and 500 SFT steps and produced checkpoint artifacts, but scored 0/28 exact matches (0%). Therefore the runtime keeps generative inference disabled by default and uses the retrieval preview. This small benchmark is only a regression check, not a general intelligence score.
 
 ## Tests
 
