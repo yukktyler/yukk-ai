@@ -90,7 +90,13 @@ class YukkLanguageModel(nn.Module):
         logits = self.lm_head(x)
         loss = None
         if targets is not None:
-            loss = F.cross_entropy(logits.reshape(-1, logits.size(-1)), targets.reshape(-1))
+            if targets.shape != input_ids.shape:
+                raise ValueError("targets must have the same shape as input_ids.")
+            loss = F.cross_entropy(
+                logits.reshape(-1, logits.size(-1)),
+                targets.reshape(-1),
+                ignore_index=-100,
+            )
         return logits, loss
 
     @torch.no_grad()
