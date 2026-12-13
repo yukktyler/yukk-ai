@@ -1,0 +1,126 @@
+"""Quality and readiness audit for bilingual instruction and benchmark data.
+
+The audit checks structure and simple hygiene. It cannot verify truth, licensing,
+or whether a human reviewer actually performed a review.
+"""
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter
+from pathlib import Path
+
+from yukk_ai.instructions import load_instruction_examples
+
+
+def _normalise(text: str) -> str:
+    return re.sub(r"\\s+", " ", text).strip().casefold()
+
+
+def _load_benchmark(path: str | Path) -> list[dict[str, str]]:
+    cases = []
+    seen_ids = set()
+    seen_prompts = set()
+    for line_number, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
+        if not line.strip():
+            continue
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(f"Invalid benchmark JSON on line {line_number}: {exc}") from exc
+        if not isinstance(row, dict):
+            raise ValueError(f"Benchmark line {line_number} must be an object.")
+        fields = ("id", "language", "prompt", "expected", "category")
+        if any(not isinstance(row.get(key), str) or not row[key].strip() for key in fields):
+            raise ValueError(f"Benchmark line {line_number}: required fields must be non-empty strings.")
+        if row["language"] not in {"khmer", "english"}:
+            raise ValueError(f"Benchmark line {line_number}: unsupported language.")
+        if row["id"] in seen_ids:
+            raise ValueError(f"Benchmark line {line_number}: duplicate id {row['id']!r}.")
+        prompt = _normalise(row["prompt"])
+        if prompt in seen_prompts:
+            raise ValueError(f"Benchmark line {line_number}: duplicate prompt.")
+        seen_ids.add(row["id"])
+        seen_prompts.add(prompt)
+        cases.append(row)
+    if not cases:
+        raise ValueError("Benchmark file contains no cases.")
+    return cases
+
+
+def audit_dataset(
+    instruction_path: str | Path,
+    benchmark_path: str | Path,
+    min_instruction_per_language: int = 20,
+    min_benchmark_per_language: int = 10,
+    min_benchmark_categories: int = 4,
+) -> dict:
+    """Return a deterministic audit; structural errors raise ValueError."""
+    instructions = load_instruction_examples(instruction_path)
+    benchmark = _load_benchmark(benchmark_path)
+    instruction_counts = Counter(row["language"] for row in instructions)
+    benchmark_counts = Counter(row["language"] for row in benchmark)
+    category_counts = Counter(row["category"] for row in benchmark)
+    warnings = []
+
+    for language in ("khmer", "english"):
+        if instruction_counts[language] < min_instruction_per_language:
+            warnings.append(
+                f"Instruction data for {language}: {instruction_counts[language]} "
+                f"examples; target is at least {min_instruction_per_language}."
+            )
+        if benchmark_counts[language] < min_benchmark_per_language:
+            warnings.append(
+                f"Benchmark data for {language}: {benchmark_counts[language]} "
+                f"cases; target is at least {min_benchmark_per_language}."
+            )
+    if len(category_counts) < min_benchmark_categories:
+        warnings.append(
+            f"Benchmark has {len(category_counts)} categories; target is at least "
+            f"{min_benchmark_categories}."
+        )
+
+    pending_review = sum(row.get("review_status") != "approved" for row in instructions)
+    if pending_review:
+        warnings.append(
+            f"{pending_review} instruction examples are not explicitly marked "
+            "review_status=approved; keep them out of production training until reviewed."
+        )
+    unverified_benchmark = sum(row.get("review_status") != "approved" for row in benchmark)
+    if unverified_benchmark:
+        warnings.append(
+            f"{unverified_benchmark} benchmark cases are not explicitly marked "
+            "review_status=approved; independently verify expected answers."
+        )
+
+    enough_instructions = all(
+        instruction_counts[language] >= min_instruction_per_language
+        for language in ("khmer", "english")
+    )
+    enough_benchmark = (
+        all(benchmark_counts[language] >= min_benchmark_per_language for language in ("khmer", "english"))
+        and len(category_counts) >= min_benchmark_categories
+    )
+    return {
+        "status": "needs_review" if warnings else "meets_configured_thresholds",
+        "training_ready": enough_instructions and pending_review == 0,
+        "benchmark_ready": enough_benchmark and unverified_benchmark == 0,
+        "instruction_examples": len(instructions),
+        "instruction_by_language": {key: instruction_counts[key] for key in ("english", "khmer")},
+        "benchmark_cases": len(benchmark),
+        "benchmark_by_language": {key: benchmark_counts[key] for key in ("english", "khmer")},
+        "benchmark_by_category": dict(sorted(category_counts.items())),
+        "pending_instruction_reviews": pending_review,
+        "unverified_benchmark_cases": unverified_benchmark,
+        "thresholds": {
+            "min_instruction_per_language": min_instruction_per_language,
+            "min_benchmark_per_language": min_benchmark_per_language,
+            "min_benchmark_categories": min_benchmark_categories,
+        },
+        "warnings": warnings,
+        "limitations": [
+            "This audit checks declared metadata and basic dataset hygiene only.",
+            "It cannot verify factual correctness, source permissions, or human review.",
+            "A passing audit is not evidence of model capability or general intelligence.",
+        ],
+    }
