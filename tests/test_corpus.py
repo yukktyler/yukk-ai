@@ -19,5 +19,5 @@ def test_validate_corpus_flags_too_small_and_duplicates(tmp_path):
 
 def test_valid_corpus_has_no_issues(tmp_path):
     source = tmp_path / "train.txt"
-    source.write_text("Khmer text សួស្តី\nEnglish sentence one\nEnglish sentence two\nAnother Khmer line\n", encoding="utf-8")
+    source.write_text("Khmer text សួស្តី with additional corpus content\nEnglish sentence one contains enough words for validation\nEnglish sentence two adds more unique training text\nAnother Khmer line with extra words to exceed the minimum byte threshold\n", encoding="utf-8")
     assert validate_corpus(inspect_corpus(source), minimum_bytes=100) == []
