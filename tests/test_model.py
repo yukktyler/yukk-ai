@@ -39,7 +39,7 @@ def test_unicode_tokenizer_v3_normalizes_canonical_unicode_equivalents():
 
 
 def test_legacy_unicode_tokenizer_versions_keep_legacy_encoding():
-    legacy = {"type": "unicode_codepoint_v2", "vocab_size": 5, "characters": ["e", "\\u0301", "x"]}
+    legacy = {"type": "unicode_codepoint_v2", "vocab_size": 6, "characters": ["e", "\\u0301", "x"]}
     tokenizer = UnicodeTokenizer.from_dict(legacy)
     assert tokenizer.to_dict()["type"] == "unicode_codepoint_v2"
     assert tokenizer.encode("e\\u0301") == [tokenizer.char_to_id["e"], tokenizer.char_to_id["\\u0301"]]
