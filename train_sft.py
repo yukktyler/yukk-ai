@@ -41,10 +41,14 @@ def load_examples(path, tokenizer, block_size):
     return [encode_example(row, tokenizer, block_size) for row in rows]
 
 
-def make_batch(examples, batch_size, block_size, device):
-    selected = random.choices(examples, k=batch_size)
+def collate_examples(examples, block_size, device):
+    """Pad this exact ordered batch; never sample or duplicate evaluation rows."""
+    if not examples:
+        raise ValueError("Cannot create a batch from zero examples.")
     xs, ys = [], []
-    for ids, labels in selected:
+    for ids, labels in examples:
+        if len(ids) != len(labels) or not ids or len(ids) > block_size:
+            raise ValueError("Each encoded example must have matching, non-empty sequences within block_size.")
         padding = block_size - len(ids)
         xs.append(ids + [0] * padding)
         ys.append(labels + [-100] * padding)
@@ -52,6 +56,11 @@ def make_batch(examples, batch_size, block_size, device):
         torch.tensor(xs, dtype=torch.long, device=device),
         torch.tensor(ys, dtype=torch.long, device=device),
     )
+
+
+def make_batch(examples, batch_size, block_size, device):
+    selected = random.choices(examples, k=batch_size)
+    return collate_examples(selected, block_size, device)
 
 
 def load_initial_model(config, device, checkpoint_path=None):
@@ -77,17 +86,21 @@ def load_initial_model(config, device, checkpoint_path=None):
 @torch.no_grad()
 def evaluate(model, examples, args, device):
     model.eval()
-    # Deterministic evaluation over every validation example; final partial batch is included.
-    losses = []
+    # Evaluate every validation row exactly once; weight by response-token count.
+    total_loss, total_tokens = 0.0, 0
     for start in range(0, len(examples), args.batch_size):
         batch_examples = examples[start:start + args.batch_size]
-        x, y = make_batch(batch_examples, len(batch_examples), model.config.block_size, device)
+        x, y = collate_examples(batch_examples, model.config.block_size, device)
+        token_count = int((y != -100).sum().item())
+        if token_count == 0:
+            raise ValueError("Validation batch contains no response tokens.")
         _, loss = model(x, y)
         if not torch.isfinite(loss):
             raise RuntimeError("Evaluation produced a non-finite loss.")
-        losses.append((loss.item(), len(batch_examples)))
+        total_loss += loss.item() * token_count
+        total_tokens += token_count
     model.train()
-    return sum(value * count for value, count in losses) / sum(count for _, count in losses)
+    return total_loss / total_tokens
 
 
 def main():
