@@ -1,0 +1,8 @@
+{"id":"b01","language":"english","prompt":"What is 2 + 2?\nAnswer:","expected":"4","category":"math"}
+{"id":"b02","language":"english","prompt":"Translate to English: សូមអរគុណ\nAnswer:","expected":"Thank you.","category":"translation"}
+{"id":"b03","language":"english","prompt":"Twelve divided by three equals what?\nAnswer:","expected":"4","category":"math"}
+{"id":"b04","language":"english","prompt":"What should an assistant say when it is uncertain?\nAnswer:","expected":"I am not sure.","category":"reasoning"}
+{"id":"b05","language":"khmer","prompt":"២ + ២ ស្មើប៉ុន្មាន?\nចម្លើយ:","expected":"៤","category":"math"}
+{"id":"b06","language":"khmer","prompt":"បកប្រែទៅអង់គ្លេស៖ សូមអរគុណ\nចម្លើយ:","expected":"Thank you.","category":"translation"}
+{"id":"b07","language":"khmer","prompt":"១២ ចែកនឹង ៣ ស្មើប៉ុន្មាន?\nចម្លើយ:","expected":"៤","category":"math"}
+{"id":"b08","language":"khmer","prompt":"តើគួរធ្វើដូចម្តេចបើមិនប្រាកដ?\nចម្លើយ:","expected":"គួរប្រាប់ថាមិនប្រាកដ។","category":"reasoning"}
