@@ -24,18 +24,19 @@ jobs:
           python -m pip install --upgrade pip
           pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2"
           pip install numpy pytest
-      - name: Validate review desk JavaScript
+      - name: Validate Review Desk and dashboard JavaScript
         run: |
           python - <<'PY'
           from pathlib import Path
           import re
           import subprocess
 
-          html = Path("review.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script(?:\\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
-          if len(scripts) != 1:
-              raise SystemExit(f"Expected exactly one inline script, found {len(scripts)}")
-          subprocess.run(["node", "--check"], input=scripts[0], text=True, check=True)
+          for filename in ("review.html", "dashboard.html"):
+              html = Path(filename).read_text(encoding="utf-8")
+              scripts = re.findall(r"<script(?:\s[^>]*)?>(.*?)</script>", html, re.S | re.I)
+              if len(scripts) != 1:
+                  raise SystemExit(f"{filename}: expected exactly one inline script, found {len(scripts)}")
+              subprocess.run(["node", "--check"], input=scripts[0], text=True, check=True)
           PY
       - name: Run unit tests
         run: pytest -q
