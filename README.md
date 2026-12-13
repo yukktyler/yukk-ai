@@ -36,6 +36,10 @@ A capable general-purpose assistant comparable to large commercial models cannot
 - [ ] Conversation memory and authenticated safe tool layer
 - [ ] Hosted backend, mobile, desktop, and voice interfaces
 
+## Dataset quality dashboard
+
+Open the [read-only Dataset Quality Dashboard](dashboard.html) for bilingual counts, category distribution, review status, provenance metadata coverage, and readiness checks. It does not approve records or write to training data.
+
 ## Review the bilingual dataset
 
 Open the [Human review desk](review.html) to inspect instruction/response examples and benchmark cases separately. Decisions are saved in the current browser and exported as JSONL; nothing is silently approved or uploaded. Independently verify correctness, Khmer/English quality, safety, and source permissions before approving. Replace the matching files in the repository with the reviewed exports, then run `python scripts/audit_dataset.py` and confirm both readiness gates before training. See [docs/DATA_REVIEW.md](docs/DATA_REVIEW.md) and the [Khmer-English dataset expansion plan](docs/DATASET_EXPANSION_PLAN.md).
@@ -111,7 +115,17 @@ The runner reports exact-match accuracy overall, by language, and by category, p
 
 See [the dataset collection guide](docs/DATASET_COLLECTION.md) and [the draft JSON Schema](schemas/instruction-draft.schema.json). Incoming batches can be validated and safely appended with `python scripts/collect_instruction_drafts.py --input incoming/batch.jsonl --output data/instructions_drafts.jsonl`. The intake process is pending-only and never writes to the approved training manifest or benchmark.
 
-## Pending dataset drafts (separate from training)\n\nNew examples can be collected in a separate JSONL file and audited without touching the approved training manifest. Every draft must remain `review_status: pending`, include provenance/license/permission fields, use a canonical category, and must not carry reviewer approval metadata. The audit checks duplicate IDs/content and exact prompt collisions against the frozen benchmark. It never approves drafts or makes them training-eligible.\n\n```bash\npython scripts/audit_instruction_drafts.py --drafts data/instructions_drafts.jsonl\n```\n\nOnly after a real independent human review should selected records be exported through the Review Desk into the approved manifest with truthful review metadata.\n\n## Dataset quality and human review
+## Pending dataset drafts (separate from training)
+
+New examples can be collected in a separate JSONL file and audited without touching the approved training manifest. Every draft must remain `review_status: pending`, include provenance/license/permission fields, use a canonical category, and must not carry reviewer approval metadata. The audit checks duplicate IDs/content and exact prompt collisions against the frozen benchmark. It never approves drafts or makes them training-eligible.
+
+```bash
+python scripts/audit_instruction_drafts.py --drafts data/instructions_drafts.jsonl
+```
+
+Only after a real independent human review should selected records be exported through the Review Desk into the approved manifest with truthful review metadata.
+
+## Dataset quality and human review
 
 Run the structural and readiness audit before expanding or training on data:
 
