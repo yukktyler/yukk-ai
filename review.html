@@ -44,7 +44,7 @@ const key="yukk-ai-review-v1";
 const draftKey="yukk-ai-review-drafts-v1";
 function safe(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function currentKind(){return $("kind").value}
-function fingerprint(kind,row){const fields=kind==="instructions"?["id","language","instruction","response","source","license","permission_confirmed"]:["id","language","prompt","expected","category"];return JSON.stringify(fields.map(field=>row[field]??null));}
+function fingerprint(kind,row){const fields=kind==="instructions"?["id","language","instruction","response","source","license","permission_confirmed","category"]:["id","language","prompt","expected","category"];return JSON.stringify(fields.map(field=>row[field]??null));}
 function draftId(kind,row){return row.id+"::"+fingerprint(kind,row)}
 function currentDecision(kind,row){const decision=state.decisions[kind][row.id];return decision&&decision.record_fingerprint===fingerprint(kind,row)?decision:null}
 function status(kind,row){return currentDecision(kind,row)?.review_status||row.review_status||"pending"}
