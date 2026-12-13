@@ -4,11 +4,11 @@ from yukk_ai.benchmark_leakage import audit_benchmark_leakage, jaccard, normaliz
 
 
 def write_jsonl(path, rows):
-    path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows), encoding="utf-8")
+    path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
 
 
 def test_normalize_and_jaccard_support_unicode():
-    assert normalize("  HELLO\\nWorld  ") == "hello world"
+    assert normalize("  HELLO\nWorld  ") == "hello world"
     assert jaccard("សួស្តី ពិភពលោក", "សួស្តី មិត្ត") > 0
 
 
