@@ -76,6 +76,8 @@ def load_initial_model(config, device, checkpoint_path):
     model = YukkLanguageModel(config).to(device)
     model.load_state_dict(saved["model"], strict=True)
     tokenizer = UnicodeTokenizer.from_dict(saved["tokenizer"])
+    if tokenizer.vocab_size != config.vocab_size:
+        raise SystemExit("Pretrained checkpoint tokenizer vocabulary does not match model config.")
     print(f"Initialized from pretrained checkpoint: {path}")
     return model, tokenizer
 
