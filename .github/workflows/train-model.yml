@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 360
     env:
       PYTHONPATH: ${{ github.workspace }}
+      PRETRAIN_STEPS: ${{ inputs.pretrain_steps }}
+      SFT_STEPS: ${{ inputs.sft_steps }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,8 +28,9 @@ jobs:
       - name: Validate training budget
         run: |
           python - <<'PY'
-          p=int("${{ inputs.pretrain_steps }}")
-          s=int("${{ inputs.sft_steps }}")
+          import os
+          p=int(os.environ["PRETRAIN_STEPS"])
+          s=int(os.environ["SFT_STEPS"])
           if not 100 <= p <= 2000 or not 100 <= s <= 1000:
               raise SystemExit("Training steps are outside permitted range.")
           PY
@@ -45,11 +48,11 @@ jobs:
           python scripts/validate_corpus.py --data data/processed/train.txt
           python scripts/validate_corpus.py --data data/processed/validation.txt
       - name: Pretrain YUKK Transformer
-        run: python train.py --steps "${{ inputs.pretrain_steps }}" --eval-interval 100 --checkpoint-dir checkpoints
+        run: python train.py --steps "$PRETRAIN_STEPS" --eval-interval 100 --checkpoint-dir checkpoints
       - name: Prepare approved instruction data
         run: python scripts/prepare_instructions.py --manifest data/instructions.jsonl --output-dir data/instructions_processed
       - name: Fine-tune YUKK Transformer
-        run: python train_sft.py --pretrained-checkpoint checkpoints/best.pt --steps "${{ inputs.sft_steps }}" --checkpoint checkpoints/yukk_sft.pt
+        run: python train_sft.py --pretrained-checkpoint checkpoints/best.pt --steps "$SFT_STEPS" --checkpoint checkpoints/yukk_sft.pt
       - name: Run bilingual benchmark
         run: python evaluate_benchmark.py --checkpoint checkpoints/yukk_sft_best.pt --data data/benchmark.jsonl --report reports/benchmark.json
       - uses: actions/upload-artifact@v4
