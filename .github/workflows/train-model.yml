@@ -1,0 +1,63 @@
+name: YUKK AI gated training
+on:
+  workflow_dispatch:
+    inputs:
+      pretrain_steps:
+        description: CPU training steps (100-2000)
+        required: true
+        default: "300"
+      sft_steps:
+        description: Fine-tuning steps (100-1000)
+        required: true
+        default: "200"
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      PYTHONPATH: \${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate training budget
+        run: |
+          python - <<'PY'
+          p=int("\${{ inputs.pretrain_steps }}")
+          s=int("\${{ inputs.sft_steps }}")
+          if not 100 <= p <= 2000 or not 100 <= s <= 1000:
+              raise SystemExit("Training steps are outside permitted range.")
+          PY
+      - name: Install CPU PyTorch
+        run: |
+          python -m pip install --upgrade pip
+          pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2"
+          pip install numpy
+      - name: Enforce human-review gate
+        run: python scripts/verify_training_gate.py
+      - name: Prepare pretraining corpus
+        run: python scripts/prepare_dataset.py --manifest data/manifest.json --output-dir data/processed
+      - name: Validate prepared corpus
+        run: |
+          python scripts/validate_corpus.py --data data/processed/train.txt
+          python scripts/validate_corpus.py --data data/processed/validation.txt
+      - name: Pretrain YUKK Transformer
+        run: python train.py --steps "\${{ inputs.pretrain_steps }}" --eval-interval 100 --checkpoint-dir checkpoints
+      - name: Prepare approved instruction data
+        run: python scripts/prepare_instructions.py --manifest data/instructions.jsonl --output-dir data/instructions_processed
+      - name: Fine-tune YUKK Transformer
+        run: python train_sft.py --pretrained-checkpoint checkpoints/best.pt --steps "\${{ inputs.sft_steps }}" --checkpoint checkpoints/yukk_sft.pt
+      - name: Run bilingual benchmark
+        run: python evaluate_benchmark.py --checkpoint checkpoints/yukk_sft_best.pt --data data/benchmark.jsonl --report reports/benchmark.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: yukk-ai-model-checkpoints
+          path: |
+            checkpoints/*.pt
+            reports/data_quality.json
+            reports/benchmark.json
+          if-no-files-found: error
+          retention-days: 30
