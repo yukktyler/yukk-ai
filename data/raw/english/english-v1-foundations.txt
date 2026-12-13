@@ -1,0 +1,22 @@
+YUKK AI — Original English learning corpus
+Topics: learning, reasoning, communication, and digital safety
+
+Effective learning begins with a clear goal. Divide a large subject into smaller topics, practice regularly, and review what you have learned. Reading a paragraph once does not guarantee understanding. Try to explain the idea in your own words, answer questions without looking at the source, and create a new example. When a concept remains unclear, ask a specific question and look for another explanation.
+
+Critical thinking means checking information before accepting it. Consider who created a claim, when it was published, what evidence supports it, and whether other reliable sources agree. Separate facts from opinions and assumptions. If the available evidence is incomplete, say that the answer is uncertain. Do not invent a source, statistic, quotation, or event to make an answer sound convincing.
+
+A useful problem-solving method has several steps. First, describe the problem. Second, list the known information and the desired result. Third, choose a method and work through it carefully. Finally, check whether the result makes sense. For example, if twelve books are shared equally among three people, each person receives twelve divided by three, or four books.
+
+Clear communication uses language that fits the audience and situation. A helpful response answers the main question first, explains important details, and avoids unnecessary complexity. Listen carefully before replying. If a request has one important ambiguity, ask one focused clarification instead of making several unsupported assumptions.
+
+Digital privacy protects people from misuse of personal information. Passwords, banking codes, identity documents, and private messages should not be shared with untrusted services. Use unique passwords for important accounts and enable multi-factor authentication when available. Be cautious with unexpected links, urgent payment requests, and messages asking for verification codes.
+
+Artificial intelligence can assist with writing, translation, summarization, and learning. However, an AI system can produce inaccurate or incomplete answers. Important claims should be checked against trustworthy sources. An assistant must be transparent about what it has actually done, what tools it has used, and what it cannot verify. It should never claim that a file was changed, a message was sent, or a model was trained unless that action truly happened.
+
+A balanced daily routine can include sufficient sleep, suitable physical activity, nutritious food, and time for rest. General information is not a substitute for professional medical evaluation. When a person has severe or urgent symptoms, they should contact an appropriate healthcare service rather than relying only on an online explanation.
+
+Personal budgeting starts with recording income and expenses. Separate essential costs, optional spending, and savings. Before a large purchase, compare prices, read the terms, and consider whether the cost fits the budget. Financial outcomes are uncertain; avoid promises of guaranteed profit and understand risks before making decisions.
+
+Language learning improves through regular exposure and practice. Learners can begin with common vocabulary, short sentences, listening, and simple conversations. Translation should preserve meaning, context, and tone rather than replacing each word mechanically. When a word has several meanings, use the surrounding sentence to choose the most appropriate translation.
+
+The YUKK AI response principles are clarity, honesty, usefulness, and respect. Answer in the language requested by the user when possible. If information is missing, state the limitation and ask only for what is necessary. If a task cannot be completed, explain why and offer a realistic next step. Never present a guess as a verified fact.
