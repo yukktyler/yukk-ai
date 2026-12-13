@@ -1,6 +1,6 @@
 import json
 
-from yukk_ai.benchmark_leakage import audit_benchmark_leakage, jaccard, normalize
+from yukk_ai.benchmark_leakage import audit_benchmark_leakage, character_ngram_jaccard, jaccard, normalize
 
 
 def write_jsonl(path, rows):
@@ -46,3 +46,30 @@ def test_no_overlap_report_is_not_a_claim_of_independence(tmp_path):
     report = audit_benchmark_leakage(instructions, benchmark)
     assert report["status"] == "no_overlap_flags"
     assert any("not proof" in item for item in report["limitations"])
+
+
+
+def test_character_ngrams_detect_partial_khmer_overlap():
+    left = "សូមជួយបកប្រែប្រយោគនេះទៅជាភាសាអង់គ្លេស"
+    right = "ជួយបកប្រែប្រយោគនេះទៅជាភាសាអង់គ្លេសផង"
+    assert character_ngram_jaccard(left, right) > 0.35
+
+
+def test_character_ngram_overlap_is_reported_for_khmer_prompt(tmp_path):
+    instructions = tmp_path / "instructions.jsonl"
+    benchmark = tmp_path / "benchmark.jsonl"
+    write_jsonl(instructions, [
+        {"id": "kh1", "language": "khmer",
+         "instruction": "សូមជួយបកប្រែប្រយោគនេះទៅជាភាសាអង់គ្លេស",
+         "response": "This is a sample translation."},
+    ])
+    write_jsonl(benchmark, [
+        {"id": "b1", "language": "khmer",
+         "prompt": "ជួយបកប្រែប្រយោគនេះទៅជាភាសាអង់គ្លេសផង",
+         "expected": "A different answer.", "category": "translation"},
+    ])
+    report = audit_benchmark_leakage(
+        instructions, benchmark, prompt_char_similarity_threshold=0.30
+    )
+    assert report["candidate_pair_count"] == 1
+    assert "similar_prompt_character_ngrams" in report["candidates"][0]["reasons"]
