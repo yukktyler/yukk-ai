@@ -27,6 +27,23 @@ def test_unicode_tokenizer_serialization_and_unknown_character():
     assert restored.encode("🙂") == [UnicodeTokenizer.UNK_ID]
 
 
+
+def test_unicode_tokenizer_v3_normalizes_canonical_unicode_equivalents():
+    import unicodedata
+    composed = "caf\\u00e9 សួស្តី"
+    decomposed = unicodedata.normalize("NFD", composed)
+    tokenizer = UnicodeTokenizer.fit(composed)
+    assert tokenizer.to_dict()["type"] == "unicode_codepoint_v3"
+    assert tokenizer.encode(composed) == tokenizer.encode(decomposed)
+    assert tokenizer.decode(tokenizer.encode(decomposed)) == composed
+
+
+def test_legacy_unicode_tokenizer_versions_keep_legacy_encoding():
+    legacy = {"type": "unicode_codepoint_v2", "vocab_size": 5, "characters": ["e", "\\u0301", "x"]}
+    tokenizer = UnicodeTokenizer.from_dict(legacy)
+    assert tokenizer.to_dict()["type"] == "unicode_codepoint_v2"
+    assert tokenizer.encode("e\\u0301") == [tokenizer.char_to_id["e"], tokenizer.char_to_id["\\u0301"]]
+
 def test_model_forward_and_loss():
     config = ModelConfig(vocab_size=300, block_size=16, n_embd=32, n_head=4, n_layer=2, dropout=0.0)
     model = YukkLanguageModel(config)
