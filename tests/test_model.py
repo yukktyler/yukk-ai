@@ -23,8 +23,8 @@ def test_benchmark_loader_validates_bilingual_cases(tmp_path):
     from evaluate_benchmark import load_cases
     path = tmp_path / "benchmark.jsonl"
     path.write_text(
-        '{"id":"en-1","language":"english","prompt":"Q","expected":"A","category":"basic"}\\n'
-        '{"id":"km-1","language":"khmer","prompt":"សំណួរ","expected":"ចម្លើយ","category":"basic"}\\n',
+        '{"id":"en-1","language":"english","prompt":"Q","expected":"A","category":"basic"}\n'
+        '{"id":"km-1","language":"khmer","prompt":"សំណួរ","expected":"ចម្លើយ","category":"basic"}\n',
         encoding="utf-8",
     )
     assert [row["language"] for row in load_cases(path)] == ["english", "khmer"]
@@ -35,7 +35,7 @@ def test_benchmark_loader_rejects_duplicate_ids(tmp_path):
     from evaluate_benchmark import load_cases
     path = tmp_path / "benchmark.jsonl"
     row = '{"id":"dup","language":"english","prompt":"Q","expected":"A","category":"basic"}'
-    path.write_text(row + "\\n" + row + "\\n", encoding="utf-8")
+    path.write_text(row + "\n" + row + "\n", encoding="utf-8")
     with pytest.raises(ValueError, match="duplicate benchmark id"):
         load_cases(path)
 
