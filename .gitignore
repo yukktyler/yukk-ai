@@ -3,12 +3,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 checkpoints/
-data/train.txt
-data/*.jsonl
-.DS_Store
-.env
-
-# User-supplied corpora and generated dataset artifacts
 data/raw/**/*.txt
 data/processed/
-data/manifest.json
+data/instructions.jsonl
+data/instructions_processed/
+*.pt
