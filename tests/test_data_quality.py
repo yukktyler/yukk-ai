@@ -12,7 +12,7 @@ def write_jsonl(path, rows):
 def instruction(identifier, language, question, answer, approved=False):
     row = {
         "id": identifier, "language": language, "instruction": question, "response": answer,
-        "source": "test fixture", "license": "test-only", "permission_confirmed": True,
+        "source": "test fixture", "license": "test-only", "permission_confirmed": True, "category": "conversation",
     }
     if approved:
         row["review_status"] = "approved"
@@ -46,6 +46,7 @@ def test_audit_reports_bilingual_counts_and_review_gates(tmp_path):
     ])
     report = audit_dataset(instructions, benchmark_file, 2, 1, 1)
     assert report["instruction_by_language"] == {"english": 2, "khmer": 2}
+    assert report["instruction_by_category"] == {"conversation": 4}
     assert report["benchmark_by_language"] == {"english": 1, "khmer": 1}
     assert report["training_ready"] is False
     assert report["benchmark_ready"] is False
