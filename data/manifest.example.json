@@ -1,0 +1,35 @@
+{
+  "dataset_name": "YUKK AI Khmer-English starter corpus",
+  "dataset_version": "0.1.0",
+  "maintainer": "YUKK AI project",
+  "documents": [
+    {
+      "path": "data/raw/khmer/khmer-source-01.txt",
+      "language": "khmer",
+      "license": "CC0-1.0",
+      "source": "Describe the exact source or state that this is original text you wrote",
+      "permission_confirmed": false
+    },
+    {
+      "path": "data/raw/khmer/khmer-source-02.txt",
+      "language": "khmer",
+      "license": "CC0-1.0",
+      "source": "Describe the exact source or state that this is original text you wrote",
+      "permission_confirmed": false
+    },
+    {
+      "path": "data/raw/english/english-source-01.txt",
+      "language": "english",
+      "license": "CC0-1.0",
+      "source": "Describe the exact source or state that this is original text you wrote",
+      "permission_confirmed": false
+    },
+    {
+      "path": "data/raw/english/english-source-02.txt",
+      "language": "english",
+      "license": "CC0-1.0",
+      "source": "Describe the exact source or state that this is original text you wrote",
+      "permission_confirmed": false
+    }
+  ]
+}
