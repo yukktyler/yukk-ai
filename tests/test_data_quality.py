@@ -6,7 +6,7 @@ from yukk_ai.data_quality import audit_dataset
 
 
 def write_jsonl(path, rows):
-    path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows), encoding="utf-8")
+    path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
 
 
 def instruction(identifier, language, question, answer, approved=False):
