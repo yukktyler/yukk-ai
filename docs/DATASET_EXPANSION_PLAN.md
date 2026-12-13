@@ -7,7 +7,7 @@ Grow the instruction dataset from the 56-example seed set into a balanced, diver
 ## Non-negotiable data rules
 
 1. Keep training instructions and benchmark cases in separate files and review workflows. Never copy benchmark prompts or expected answers into training data.
-2. Every row must carry a stable unique ID, language, source/provenance, license or creation basis, explicit permission confirmation, review status, and review evidence when approved.
+2. Every row must carry a stable unique ID, language, category, source/provenance, license or creation basis, explicit permission confirmation, review status, and review evidence when approved. The audit report tracks instruction counts by category as well as by language.
 3. Use project-authored examples, user-contributed material with explicit permission, or sources whose license clearly permits the intended reuse. Record the exact source and license. Do not scrape private chats, websites, books, or datasets with unclear rights.
 4. New examples start as `pending`. Only a real reviewer may approve them after checking correctness, language quality, safety, ambiguity, and source rights. Metadata is evidence to inspect, not proof that review happened.
 5. Preserve the existing benchmark as held-out evaluation. Any benchmark change requires a documented version bump, independent review, and a fresh leakage audit.
