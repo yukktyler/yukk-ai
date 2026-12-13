@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 from pathlib import Path
 import random
 
@@ -68,9 +69,12 @@ def main():
     minimum = config.block_size + 1
     train_path = Path(args.data)
     train_ids = load_ids(train_path, tokenizer, "Training", minimum)
+    train_sha256 = hashlib.sha256(train_path.read_bytes()).hexdigest()
 
     if args.validation_data:
-        val_ids = load_ids(Path(args.validation_data), tokenizer, "Validation", minimum)
+        validation_path = Path(args.validation_data)
+        val_ids = load_ids(validation_path, tokenizer, "Validation", minimum)
+        validation_sha256 = hashlib.sha256(validation_path.read_bytes()).hexdigest()
         validation_source = "separate_document_split"
     else:
         split_at = int(len(train_ids) * (1.0 - args.validation_ratio))
@@ -78,6 +82,7 @@ def main():
         train_ids = train_ids[:split_at]
         if len(train_ids) <= minimum or len(val_ids) <= minimum:
             raise SystemExit("Data too small for the requested train/validation split.")
+        validation_sha256 = hashlib.sha256(bytes(val_ids.tolist())).hexdigest()
         validation_source = "tail_split_fallback"
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -99,6 +104,9 @@ def main():
         optimizer.load_state_dict(saved["optimizer"])
         start_step = int(saved.get("step", saved.get("training", {}).get("steps", 0)))
         best_val_loss = float(saved.get("best_validation_loss", float("inf")))
+        previous_data = saved.get("data_sha256", {})
+        if previous_data and previous_data != {"train": train_sha256, "validation": validation_sha256}:
+            raise SystemExit("Training data fingerprints differ from the resume checkpoint.")
         print(f"Resumed from {resume_path} at step {start_step}")
 
     def batch():
@@ -120,7 +128,7 @@ def main():
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
-        if step == 1 or step % args.eval_interval == 0 or step == args.steps:
+        if step == 1 or step % args.eval_interval == 0 or step == start_step + args.steps:
             metrics = estimate_loss(
                 model, train_ids, val_ids, config, args.batch_size, device, args.eval_batches
             )
@@ -137,6 +145,7 @@ def main():
                 "config": config.to_dict(),
                 "step": step,
                 "best_validation_loss": best_val_loss,
+                "data_sha256": {"train": train_sha256, "validation": validation_sha256},
                 "training": {
                     "steps": step,
                     "seed": args.seed,
