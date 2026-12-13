@@ -1,6 +1,6 @@
 # YUKK AI datasets
 
-## Dataset v1 contents
+## Dataset contents (v1 + v2)
 
 The repository includes an original, small seed set created specifically for the YUKK AI project:
 
@@ -10,7 +10,14 @@ The repository includes an original, small seed set created specifically for the
 - `raw/english/english-v1-practical.txt`
 - `manifest.json`: source, language, permission basis, and document metadata.
 - `instructions.jsonl`: 16 bilingual instruction/response examples (8 per language).
-- `benchmark.jsonl`: 8 starter exact-match cases (4 per language).
+- `benchmark.jsonl`: 28 regression cases (14 per language) across math, translation, reasoning, logic, science, computing, safety, writing, and everyday tasks.
+
+## Dataset v2 expansion
+
+Dataset v2 adds four original UTF-8 corpus documents (two per language), taking the manifest to 8 documents total. It also adds 40 original instruction/response examples, bringing `instructions.jsonl` to 56 examples (28 Khmer and 28 English), and 20 new benchmark cases, bringing `benchmark.jsonl` to 28 cases (14 per language). The new instruction and benchmark records are marked `review_status: pending`. The earlier v1 records have no review approval metadata and are therefore also treated as unapproved by the audit.
+
+All v2 text was generated specifically for this project; no third-party text was scraped. Metadata records the requester-authorized project use. This is not an independent legal review. Have a human reviewer verify accuracy, natural Khmer, expected answers, and permission basis before changing any record to `review_status: approved`.
+
 
 The seed text is original project-generated material, not scraped third-party text. Its metadata records that it was created for this project and authorized for project use by the requester. Review the contents and metadata before training. This small seed dataset is only a pipeline starter; it is not enough to create a capable general-purpose assistant.
 
@@ -39,7 +46,7 @@ The split is document-level and preserves both languages in train and validation
 python scripts/prepare_instructions.py --manifest data/instructions.jsonl
 ```
 
-The loader checks unique IDs, language, required text, declared source/license metadata, and explicit permission. It removes duplicate instruction/response pairs and creates deterministic language-aware splits. The v1 set contains 8 examples per language, yielding 7 training and 1 validation example per language.
+The loader checks unique IDs, language, required text, declared source/license metadata, and explicit permission. It removes duplicate instruction/response pairs and creates deterministic language-aware splits. The combined v1+v2 set contains 28 examples per language, yielding 25 training and 3 validation examples per language with the default 10% split.
 
 ## Fine-tuning
 
@@ -64,6 +71,6 @@ python evaluate_benchmark.py \
   --report reports/benchmark.json
 ```
 
-The benchmark is an exact-match regression check. The 8 starter cases are too few to support broad capability claims; expand and independently review the test set before comparing releases.
+The benchmark is an exact-match regression check. The 28 starter cases remain a small regression set, not a broad capability evaluation. Independently review the expected answers and expand coverage before comparing releases.
 
 Never train on private conversations or personal data without explicit informed consent and a clear data-governance plan.
