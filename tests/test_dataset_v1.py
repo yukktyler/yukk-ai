@@ -26,7 +26,7 @@ def test_committed_v1_instruction_dataset_is_bilingual_and_splittable(tmp_path):
     source = ROOT / "data" / "instructions.jsonl"
     examples = load_instruction_examples(source)
     assert len(examples) == 56
-    assert sum(row["language"] == "khmer" for row in examples) == 8
+    assert sum(row["language"] == "khmer" for row in examples) == 28
     assert sum(row["language"] == "english" for row in examples) == 28
     report = prepare_instructions(source, tmp_path / "instructions", seed=42)
     assert report["train_by_language"] == {"english": 25, "khmer": 25}
