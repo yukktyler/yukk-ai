@@ -17,9 +17,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      PYTHONPATH: ${{ github.workspace }}
-      PRETRAIN_STEPS: ${{ inputs.pretrain_steps }}
-      SFT_STEPS: ${{ inputs.sft_steps }}
+      PYTHONPATH: \${{ github.workspace }}
+      PRETRAIN_STEPS: \${{ inputs.pretrain_steps }}
+      SFT_STEPS: \${{ inputs.sft_steps }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -39,7 +39,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.2"
           pip install numpy
-      - name: Enforce human-review gate
+      - name: Enforce human-review and benchmark-independence gate
         run: python scripts/verify_training_gate.py
       - name: Prepare approved instruction data
         run: python scripts/prepare_instructions.py --manifest data/instructions.jsonl --output-dir data/instructions_processed
@@ -61,6 +61,7 @@ jobs:
           path: |
             checkpoints/*.pt
             reports/data_quality.json
+            reports/benchmark_leakage.json
             reports/benchmark.json
           if-no-files-found: error
           retention-days: 30
