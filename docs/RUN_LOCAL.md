@@ -12,7 +12,7 @@ Open http://127.0.0.1:8000. API endpoints:
 - GET /api/health reports whether trained weights are loaded.
 - POST /api/chat accepts JSON with message and optional language (khmer or english).
 
-The runtime looks for checkpoints/yukk_sft_best.pt by default. Set YUKK_CHECKPOINT to another compatible checkpoint. Without a checkpoint, the app uses retrieval over the small instruction dataset. Retrieval is not generative AI and is clearly labeled in the UI and health response.
+The GitHub Pages frontend also has a static retrieval fallback that loads data/instructions.jsonl, so the deployed static page can answer only by matching its small seed examples even when no Python API is connected. The runtime looks for checkpoints/yukk_sft_best.pt by default. Set YUKK_CHECKPOINT to another compatible checkpoint. Without a checkpoint, the app uses retrieval over the small instruction dataset. Retrieval is not generative AI and is clearly labeled in the UI and health response.
 
 ## Safety
 
