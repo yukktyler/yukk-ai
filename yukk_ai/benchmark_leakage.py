@@ -94,7 +94,10 @@ def audit_benchmark_leakage(
                     reasons.append("exact_prompt")
                 elif prompt_score >= prompt_similarity_threshold:
                     reasons.append("similar_prompt")
-                elif prompt_char_score >= prompt_char_similarity_threshold:
+                if (
+                    normalize(prompt) != normalize(instruction)
+                    and prompt_char_score >= prompt_char_similarity_threshold
+                ):
                     reasons.append("similar_prompt_character_ngrams")
 
             response = example.get("response", "")
