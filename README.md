@@ -46,7 +46,7 @@ python scripts/validate_corpus.py --data data/processed/validation.txt
 python train.py --steps 1000 --eval-interval 100
 ```
 
-This creates `checkpoints/latest.pt`.
+This creates `checkpoints/latest.pt` and `checkpoints/best.pt` (lowest observed validation loss). Each evaluation saves the latest state, including optimizer state, so an interrupted run can continue with `python train.py --steps 1000 --resume checkpoints/latest.pt`. The `--steps` value is the number of additional steps.
 
 ## Stage 2 — Prepare bilingual instruction data
 
@@ -67,13 +67,23 @@ python train_sft.py \
   --checkpoint checkpoints/yukk_sft.pt
 ```
 
-SFT loads the base checkpoint and verifies that its model configuration matches. It masks prompt tokens from the loss and trains on response tokens only. If no base checkpoint exists, explicitly use `--pretrained-checkpoint ""` to start from random weights; this is not recommended as a substitute for pretraining. The current byte tokenizer and 128-token context are starter-scale, so keep examples short. The script reports validation loss and stores training provenance in the checkpoint.
+SFT loads the base checkpoint and verifies that its model configuration matches. It masks prompt tokens from the loss and trains on response tokens only. If no base checkpoint exists, explicitly use `--pretrained-checkpoint ""` to start from random weights; this is not recommended as a substitute for pretraining. The current byte tokenizer and 128-token context are starter-scale, so keep examples short. The script reports validation loss, stores training provenance, and writes both the final checkpoint and `checkpoints/yukk_sft_best.pt` (lowest validation loss).
 
 Generate from the fine-tuned checkpoint:
 
 ```bash
 python generate.py --checkpoint checkpoints/yukk_sft.pt --prompt "### Instruction (english)\\nExplain what a Transformer is.\\n### Response\\n"
 ```
+
+## Frozen bilingual benchmark
+
+Create `data/benchmark.jsonl` with one JSON object per line. Each case needs a unique `id`, `language` (`khmer` or `english`), `prompt`, independently verified `expected` answer, and `category`. Keep this test set fixed and separate from training data.
+
+```bash
+python evaluate_benchmark.py --checkpoint checkpoints/yukk_sft_best.pt --data data/benchmark.jsonl --report reports/benchmark.json
+```
+
+The runner reports exact-match accuracy overall, by language, and by category, plus per-case outputs. Exact match is intentionally strict and is only a small regression benchmark—not a measure of general intelligence. Do not treat scores on placeholder or tiny datasets as evidence of broad capability.
 
 ## Tests
 
@@ -87,9 +97,10 @@ GitHub Actions runs the test suite on pushes and pull requests to `main`.
 ## Project structure
 
 - `yukk_ai/`: model, configuration, tokenizer, dataset, instruction and evaluation utilities
-- `train.py`: next-token language-model pretraining
+- `train.py`: resumable next-token language-model pretraining with best-checkpoint tracking
 - `train_sft.py`: response-only supervised fine-tuning from a compatible checkpoint
 - `generate.py`: text generation from a saved checkpoint
+- `evaluate_benchmark.py`: frozen bilingual exact-match regression benchmark
 - `data/raw/`: user-provided source data (not committed)
 - `data/instructions.example.jsonl`: unapproved instruction dataset template
 - `scripts/`: data preparation and validation tools
