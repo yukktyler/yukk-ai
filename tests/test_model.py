@@ -87,3 +87,31 @@ def test_generation_stops_at_eos_token():
     prompt = torch.tensor([[1, 2]], dtype=torch.long)
     output = model.generate(prompt, max_new_tokens=8, temperature=0.0, eos_id=3)
     assert output.tolist() == [[1, 2, 3]]
+
+
+def test_benchmark_normalization_handles_unicode_and_whitespace():
+    from evaluate_benchmark import normalize_answer
+    assert normalize_answer("  HELLO\\nworld  ") == "hello world"
+    assert normalize_answer("សួស្តី") == normalize_answer("សួស្តី")
+
+
+def test_character_f1_is_diagnostic_and_handles_empty_output():
+    from evaluate_benchmark import character_f1
+    assert character_f1("hello", "hello") == 1.0
+    assert character_f1("", "answer") == 0.0
+    assert 0.0 < character_f1("cat", "car") < 1.0
+
+
+def test_benchmark_summary_reports_empty_outputs_and_both_languages():
+    from evaluate_benchmark import summarize
+    rows = [
+        {"id":"en1","language":"english","category":"basic","passed":False,
+         "normalized_exact_match":False,"character_f1":0.0,"empty_output":True},
+        {"id":"km1","language":"khmer","category":"basic","passed":True,
+         "normalized_exact_match":True,"character_f1":1.0,"empty_output":False},
+    ]
+    summary = summarize(rows)
+    assert summary["overall"]["total"] == 2
+    assert summary["overall"]["empty_outputs"] == 1
+    assert summary["english"]["exact_accuracy"] == 0.0
+    assert summary["khmer"]["normalized_exact_accuracy"] == 1.0
