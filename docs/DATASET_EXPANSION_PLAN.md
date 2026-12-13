@@ -30,6 +30,8 @@ Build toward at least 300 instruction/response examples, balanced across Khmer a
 | Safety and uncertainty | Refuse unsafe requests, state limits, ask for missing context |
 | Khmer language quality | Natural Khmer syntax, particles, register, punctuation, Unicode normalization |
 
+The machine-validated category IDs are: `conversation`, `translation`, `general_knowledge`, `math_reasoning`, `reasoning`, `writing`, `learning_support`, `digital_literacy`, `coding`, `safety_uncertainty`, and `khmer_language_quality`. Use these exact IDs in JSONL; the loader rejects unknown values. The human-readable table above describes the intended coverage and may map to more than one ID where appropriate.
+
 Targets are collection goals, not permission to auto-generate and approve data. Review Khmer examples with a fluent Khmer reviewer; bilingual pairs should be checked in both directions for meaning preservation.
 
 ## Row authoring checklist
