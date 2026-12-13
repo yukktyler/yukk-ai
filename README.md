@@ -37,7 +37,7 @@ A capable general-purpose assistant comparable to large commercial models cannot
 
 ## Review the bilingual dataset
 
-Open the [Human review desk](review.html) to inspect instruction/response examples and benchmark cases separately. Decisions are saved in the current browser and exported as JSONL; nothing is silently approved or uploaded. Independently verify correctness, Khmer/English quality, safety, and source permissions before approving. Replace the matching files in the repository with the reviewed exports, then run `python scripts/audit_dataset.py` and confirm both readiness gates before training. See [docs/DATA_REVIEW.md](docs/DATA_REVIEW.md).
+Open the [Human review desk](review.html) to inspect instruction/response examples and benchmark cases separately. Decisions are saved in the current browser and exported as JSONL; nothing is silently approved or uploaded. Independently verify correctness, Khmer/English quality, safety, and source permissions before approving. Replace the matching files in the repository with the reviewed exports, then run `python scripts/audit_dataset.py` and confirm both readiness gates before training. See [docs/DATA_REVIEW.md](docs/DATA_REVIEW.md) and the [Khmer-English dataset expansion plan](docs/DATASET_EXPANSION_PLAN.md).
 
 **Current review hold:** all 56 instruction examples are marked approved. Three benchmark cases (`b02`, `b04`, `b06`) were rewritten to remove detected SFT overlap and are deliberately marked `pending`; they must be independently reviewed and re-approved before the gated training workflow can run. The latest lexical independence audit reports zero remaining overlap candidates, but this heuristic is not proof of independence.
 
