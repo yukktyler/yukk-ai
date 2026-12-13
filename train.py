@@ -41,13 +41,11 @@ def estimate_loss(model, train_ids, val_ids, config, batch_size, device, batches
     return results
 
 
-def load_ids(path: Path, tokenizer: UnicodeTokenizer, label: str, minimum: int) -> torch.Tensor:
-    if not path.exists():
-        raise SystemExit(f"{label} file not found: {path}")
-    encoded = tokenizer.encode(path.read_text(encoding="utf-8"))
-    if len(encoded) <= minimum:
-        raise SystemExit(f"{label} data needs more than {minimum} Unicode code points; found {len(encoded)}.")
-    return torch.tensor(encoded, dtype=torch.long)
+def fit_training_tokenizer(training_text: str) -> UnicodeTokenizer:
+    """Fit vocabulary exclusively on training text to prevent held-out leakage."""
+    if not training_text:
+        raise ValueError("Training text cannot be empty.")
+    return UnicodeTokenizer.fit(training_text)
 
 
 def main():
@@ -101,7 +99,7 @@ def main():
         validation_sha256 = hashlib.sha256(validation_text.encode("utf-8")).hexdigest()
 
     # Fit vocabulary on training text only; validation characters must not leak.
-    tokenizer = UnicodeTokenizer.from_dict(resume_saved["tokenizer"]) if resume_saved else UnicodeTokenizer.fit(train_text)
+    tokenizer = UnicodeTokenizer.from_dict(resume_saved["tokenizer"]) if resume_saved else fit_training_tokenizer(train_text)
     config = ModelConfig(vocab_size=tokenizer.vocab_size, block_size=256)
     minimum = config.block_size + 1
     train_ids = load_ids_from_text(train_text, tokenizer, "Training", minimum)
