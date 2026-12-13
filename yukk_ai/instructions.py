@@ -15,6 +15,7 @@ def load_instruction_examples(path: str | Path) -> list[dict[str, str]]:
     root = manifest.parent.parent
     examples: list[dict[str, str]] = []
     seen: set[str] = set()
+    seen_ids: set[str] = set()
     for line_number, line in enumerate(manifest.read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
@@ -28,13 +29,16 @@ def load_instruction_examples(path: str | Path) -> list[dict[str, str]]:
         missing = [key for key in required if key not in item]
         if missing:
             raise ValueError(f"Line {line_number} missing fields: {', '.join(missing)}")
-        if item["language"] not in LANGUAGES:
+        if not isinstance(item["language"], str) or item["language"] not in LANGUAGES:
             raise ValueError(f"Line {line_number}: language must be khmer or english.")
         if item["permission_confirmed"] is not True:
             raise ValueError(f"Line {line_number}: permission must be explicitly confirmed.")
         values = {key: str(item[key]).strip() for key in ("id", "instruction", "response", "source", "license")}
-        if any(not value for value in values.values()):
+        if any(not value or value.lower() in {"none", "null"} for value in values.values()):
             raise ValueError(f"Line {line_number}: id, instruction, response, source and license must be non-empty.")
+        if values["id"] in seen_ids:
+            raise ValueError(f"Line {line_number}: duplicate example id '{values['id']}'.")
+        seen_ids.add(values["id"])
         digest = hashlib.sha256(
             (item["language"] + "\0" + values["instruction"] + "\0" + values["response"]).encode("utf-8")
         ).hexdigest()
