@@ -1,6 +1,6 @@
 {
   "dataset_name": "YUKK AI Khmer-English Original Seed Corpus",
-  "dataset_version": "1.0.0",
+  "dataset_version": "2.0.0",
   "maintainer": "YUKK AI project",
   "documents": [
     {
@@ -29,6 +29,34 @@
       "language": "english",
       "license": "Original project-generated text; authorized for YUKK AI project use by requester",
       "source": "Created specifically for YUKK AI Dataset v1; no third-party source used",
+      "permission_confirmed": true
+    },
+    {
+      "path": "data/raw/khmer/khmer-v2-learning.txt",
+      "language": "khmer",
+      "license": "Original project-generated material; authorized for YUKK AI project use by requester",
+      "source": "Created specifically for YUKK AI Dataset v2; no third-party text used",
+      "permission_confirmed": true
+    },
+    {
+      "path": "data/raw/khmer/khmer-v2-digital-life.txt",
+      "language": "khmer",
+      "license": "Original project-generated material; authorized for YUKK AI project use by requester",
+      "source": "Created specifically for YUKK AI Dataset v2; no third-party text used",
+      "permission_confirmed": true
+    },
+    {
+      "path": "data/raw/english/english-v2-learning.txt",
+      "language": "english",
+      "license": "Original project-generated material; authorized for YUKK AI project use by requester",
+      "source": "Created specifically for YUKK AI Dataset v2; no third-party text used",
+      "permission_confirmed": true
+    },
+    {
+      "path": "data/raw/english/english-v2-digital-life.txt",
+      "language": "english",
+      "license": "Original project-generated material; authorized for YUKK AI project use by requester",
+      "source": "Created specifically for YUKK AI Dataset v2; no third-party text used",
       "permission_confirmed": true
     }
   ]
