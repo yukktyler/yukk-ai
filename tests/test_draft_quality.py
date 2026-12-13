@@ -6,7 +6,7 @@ from yukk_ai.draft_quality import audit_instruction_drafts
 
 
 def write_jsonl(path, rows):
-    path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\\n" for row in rows), encoding="utf-8")
+    path.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows), encoding="utf-8")
 
 
 def draft(identifier="draft-1", language="english", instruction="Explain a rainbow",
@@ -91,6 +91,6 @@ def test_benchmark_prompt_collision_is_rejected(tmp_path):
 
 def test_malformed_jsonl_is_rejected(tmp_path):
     draft_file, approved_file, benchmark_file = setup_files(tmp_path, [draft()])
-    draft_file.write_text("{not-json}\\n", encoding="utf-8")
+    draft_file.write_text("{not-json}\n", encoding="utf-8")
     with pytest.raises(ValueError, match="invalid JSON"):
         audit_instruction_drafts(draft_file, approved_file, benchmark_file)
