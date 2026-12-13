@@ -63,6 +63,9 @@ class YukkAssistant:
             saved = torch.load(self.checkpoint_path, map_location=self.device, weights_only=True)
             self.config = ModelConfig.from_dict(saved["config"])
             self.tokenizer = UnicodeTokenizer.from_dict(saved["tokenizer"])
+            if self.tokenizer.vocab_size != self.config.vocab_size:
+                raise ValueError("Checkpoint tokenizer vocabulary does not match model config.")
+            self.model = YukkLanguageModel(self.config).to(self.device)
             self.model = YukkLanguageModel(self.config).to(self.device)
             self.model.load_state_dict(saved["model"], strict=True)
             self.model.eval()
