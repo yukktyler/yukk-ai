@@ -24,12 +24,12 @@ def make_benchmark(identifier, prompt, expected, language, category):
 
 def reviewed_fixture():
     instructions = [
-        make_instruction(f"{lang}{i}", f"Instruction about topic {i}", f"Response number {i}", lang)
+        make_instruction(f"{lang}{i}", f"{lang} instruction about topic {i}", f"{lang} response number {i}", lang)
         for lang in ("english", "khmer") for i in range(20)
     ]
     benchmark = [
         make_benchmark(
-            f"{lang}{i}", f"Question on unrelated subject {i}", f"Answer on separate matter {i}",
+            f"{lang}{i}", f"{lang} question on unrelated subject {i}", f"{lang} answer on separate matter {i}",
             lang, ("math", "translation", "logic", "science")[i % 4],
         )
         for lang in ("english", "khmer") for i in range(10)
