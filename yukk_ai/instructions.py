@@ -55,12 +55,18 @@ def split_instruction_examples(examples: list[dict[str, str]], validation_ratio:
     """Split by provenance source so related examples cannot cross data partitions."""
     if not 0.05 <= validation_ratio <= 0.4:
         raise ValueError("validation_ratio must be between 0.05 and 0.4.")
-    for language in sorted(LANGUAGES):
-        group = [item for item in examples if item["language"] == language]
+    # Check example counts for both languages before source constraints so callers
+    # receive the most actionable bilingual-data error first.
+    language_groups = {
+        language: [item for item in examples if item["language"] == language]
+        for language in sorted(LANGUAGES)
+    }
+    for language, group in language_groups.items():
         if len(group) < 2:
             raise ValueError(
                 f"Need at least 2 distinct {language} instruction examples; found {len(group)}."
             )
+    for language, group in language_groups.items():
         source_count = len({item["source"] for item in group})
         if source_count < 2:
             raise ValueError(
