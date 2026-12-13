@@ -22,12 +22,12 @@ def main():
     if tokenizer.vocab_size != config.vocab_size:
         raise ValueError("Checkpoint tokenizer vocabulary does not match model config.")
     model = YukkLanguageModel(config).to(device)
-    model = YukkLanguageModel(config).to(device)
     model.load_state_dict(saved["model"], strict=True)
     model.eval()
     prompt_ids = tokenizer.encode(args.prompt)[-config.block_size:] or [32]
     input_ids = torch.tensor([prompt_ids], dtype=torch.long, device=device)
-    output = model.generate(input_ids, max_new_tokens=args.tokens, temperature=args.temperature)
+    output = model.generate(input_ids, max_new_tokens=args.tokens, temperature=args.temperature,
+                            eos_id=tokenizer.eos_id)
     print(tokenizer.decode(output[0, len(prompt_ids):].tolist()))
 
 
