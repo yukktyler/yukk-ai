@@ -91,7 +91,7 @@ def test_generation_stops_at_eos_token():
 
 def test_benchmark_normalization_handles_unicode_and_whitespace():
     from evaluate_benchmark import normalize_answer
-    assert normalize_answer("  HELLO\\nworld  ") == "hello world"
+    assert normalize_answer("  HELLO\nworld  ") == "hello world"
     assert normalize_answer("សួស្តី") == normalize_answer("សួស្តី")
 
 
