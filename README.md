@@ -19,8 +19,10 @@ A capable general-purpose assistant comparable to large commercial models cannot
 - [x] Response-only SFT loss masking
 - [x] SFT initialization from a compatible pretrained checkpoint
 - [x] Human-reviewed improvement proposal workflow
-- [ ] Curated, legally usable Khmer + English training corpus
-- [ ] Frozen bilingual capability benchmark and release evaluation
+- [x] Original Khmer + English seed corpus v1 with provenance manifest
+- [x] Bilingual instruction/response seed set (16 examples)
+- [x] Starter bilingual regression benchmark (8 cases)
+- [ ] Larger independently reviewed corpus and capability benchmark
 - [ ] Conversation memory and safe tool layer
 - [ ] Web, mobile, desktop, and voice interfaces
 
@@ -37,7 +39,7 @@ pip install -r requirements.txt
 
 ## Stage 1 — Pretrain the base language model
 
-Add permission-verified UTF-8 files under `data/raw/khmer/` and `data/raw/english/`. Copy `data/manifest.example.json` to `data/manifest.json`, replace placeholders, and verify every source's permission for model training.
+Dataset v1 is included under `data/raw/khmer/` and `data/raw/english/`. It contains original project-generated seed text, described in `data/manifest.json`. Review the files and provenance before training. The starter corpus is intentionally small and is not a broad language dataset.
 
 ```bash
 python scripts/prepare_dataset.py --manifest data/manifest.json
@@ -50,7 +52,7 @@ This creates `checkpoints/latest.pt` and `checkpoints/best.pt` (lowest observed 
 
 ## Stage 2 — Prepare bilingual instruction data
 
-Copy `data/instructions.example.jsonl` to `data/instructions.jsonl`. Replace all placeholder content and verify source rights before setting `permission_confirmed` to true. You need at least two distinct examples per language for the initial train/validation split.
+Dataset v1 includes 16 original bilingual instruction/response examples in `data/instructions.jsonl` (8 per language). Review the examples and metadata before training. For future additions, verify permission and source metadata; each language needs at least two distinct examples for splitting.
 
 ```bash
 python scripts/prepare_instructions.py --manifest data/instructions.jsonl
@@ -77,7 +79,7 @@ python generate.py --checkpoint checkpoints/yukk_sft.pt --prompt "### Instructio
 
 ## Frozen bilingual benchmark
 
-Create `data/benchmark.jsonl` with one JSON object per line. Each case needs a unique `id`, `language` (`khmer` or `english`), `prompt`, independently verified `expected` answer, and `category`. Keep this test set fixed and separate from training data.
+A starter set of 8 bilingual benchmark cases is included at `data/benchmark.jsonl`. Review expected answers independently and keep benchmark cases separate from training data. Add more cases before treating scores as meaningful.
 
 ```bash
 python evaluate_benchmark.py --checkpoint checkpoints/yukk_sft_best.pt --data data/benchmark.jsonl --report reports/benchmark.json
@@ -101,8 +103,10 @@ GitHub Actions runs the test suite on pushes and pull requests to `main`.
 - `train_sft.py`: response-only supervised fine-tuning from a compatible checkpoint
 - `generate.py`: text generation from a saved checkpoint
 - `evaluate_benchmark.py`: frozen bilingual exact-match regression benchmark
-- `data/raw/`: user-provided source data (not committed)
-- `data/instructions.example.jsonl`: unapproved instruction dataset template
+- `data/raw/`: original bilingual seed corpus v1
+- `data/manifest.json`: corpus provenance metadata
+- `data/instructions.jsonl`: bilingual instruction/response seed data
+- `data/benchmark.jsonl`: starter frozen benchmark
 - `scripts/`: data preparation and validation tools
 - `tests/`: automated tests
 - `docs/SELF_IMPROVEMENT.md`: safe, human-reviewed improvement workflow
