@@ -115,3 +115,25 @@ def test_benchmark_summary_reports_empty_outputs_and_both_languages():
     assert summary["overall"]["empty_outputs"] == 1
     assert summary["english"]["exact_accuracy"] == 0.0
     assert summary["khmer"]["normalized_exact_accuracy"] == 1.0
+
+
+
+def test_pretraining_evaluation_is_deterministic_and_restores_mode():
+    from train import estimate_loss
+    config = ModelConfig(vocab_size=20, block_size=8, n_embd=16, n_head=4, n_layer=1, dropout=0.2)
+    model = YukkLanguageModel(config)
+    train_ids = torch.arange(40) % config.vocab_size
+    val_ids = (torch.arange(37) + 3) % config.vocab_size
+    first = estimate_loss(model, train_ids, val_ids, config, batch_size=2, device="cpu", batches=3)
+    second = estimate_loss(model, train_ids, val_ids, config, batch_size=2, device="cpu", batches=3)
+    assert first == second
+    assert model.training
+
+
+def test_pretraining_evaluation_rejects_short_data():
+    import pytest
+    from train import estimate_loss
+    config = ModelConfig(vocab_size=20, block_size=8, n_embd=16, n_head=4, n_layer=1)
+    model = YukkLanguageModel(config)
+    with pytest.raises(ValueError, match="at least 9 tokens"):
+        estimate_loss(model, torch.arange(8), torch.arange(20), config, 2, "cpu", 2)
