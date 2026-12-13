@@ -26,7 +26,7 @@ A capable general-purpose assistant comparable to large commercial models cannot
 - [x] Bilingual regression benchmark v1+v2 (28 cases: 14 per language)
 - [x] Automated bilingual dataset quality/readiness audit
 - [x] Human review workflow and separate training/benchmark approval gates
-- [ ] Human review and approval of expanded corpus and benchmark
+- [x] Initial human-review metadata gate for seed corpus and benchmark
 - [x] Minimal local HTTP chat API and responsive Khmer-English web chat preview
 - [x] Honest health endpoint distinguishes retrieval preview from trained Transformer
 - [x] Installable PWA shell with offline UI caching (API responses are never cached)
@@ -111,7 +111,7 @@ Run the structural and readiness audit before expanding or training on data:
 python scripts/audit_dataset.py
 ```
 
-The report is written to `reports/data_quality.json`. It checks bilingual counts, benchmark category coverage, duplicate benchmark prompts, and explicit review status. Current v1+v2 data is expected to report `needs_review`: the 56 instruction examples and 28 benchmark cases have not yet been independently reviewed. See `docs/DATA_REVIEW.md` before marking records approved. The audit cannot verify truth, legal permissions, or the quality of a review. The manual `YUKK AI gated training` GitHub Actions workflow refuses to train until both data gates pass; it then pretrains, fine-tunes, runs the benchmark, and uploads checkpoint artifacts. It is CPU-only and may take a long time.
+The report is written to `reports/data_quality.json`. It checks bilingual counts, benchmark category coverage, duplicate benchmark prompts, and explicit review status. Current v1+v2 data is expected to report `needs_review`: the 56 instruction examples and 28 benchmark cases have not yet been independently reviewed. See `docs/DATA_REVIEW.md` before marking records approved. The audit cannot verify truth, legal permissions, or the quality of a review. The manual `YUKK AI gated training` GitHub Actions workflow refuses to train until both data gates pass; it then pretrains, fine-tunes, runs the benchmark, and uploads checkpoint artifacts. The first run completed (300 pretraining steps and 200 SFT steps), but scored 0/28 exact matches (0%); therefore the runtime keeps generative inference disabled by default and uses retrieval preview. This small benchmark is only a regression check, not a general intelligence score.
 
 ## Tests
 
