@@ -29,8 +29,11 @@ def test_committed_v1_instruction_dataset_is_bilingual_and_splittable(tmp_path):
     assert sum(row["language"] == "khmer" for row in examples) == 28
     assert sum(row["language"] == "english" for row in examples) == 28
     report = prepare_instructions(source, tmp_path / "instructions", seed=42)
-    assert report["train_by_language"] == {"english": 25, "khmer": 25}
-    assert report["validation_by_language"] == {"english": 3, "khmer": 3}
+    assert report["train_by_language"] == {"english": 20, "khmer": 20}
+    assert report["validation_by_language"] == {"english": 8, "khmer": 8}
+    assert report["split_method"] == "source_group"
+    assert report["actual_validation_ratio"] == 16 / 56
+    assert set(report["train_sources"]).isdisjoint(report["validation_sources"])
 
 
 def test_committed_v1_benchmark_has_unique_bilingual_cases():
