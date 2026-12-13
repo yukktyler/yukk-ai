@@ -12,18 +12,32 @@ from yukk_ai.tokenizer import UnicodeTokenizer
 
 @torch.no_grad()
 def estimate_loss(model, train_ids, val_ids, config, batch_size, device, batches=10):
+    """Deterministic, evenly-spaced evaluation windows for comparable checkpoints."""
+    was_training = model.training
     model.eval()
     results = {}
-    for name, source in (("train", train_ids), ("validation", val_ids)):
-        losses = []
-        for _ in range(batches):
-            starts = torch.randint(0, len(source) - config.block_size - 1, (batch_size,))
-            x = torch.stack([source[i:i + config.block_size] for i in starts]).to(device)
-            y = torch.stack([source[i + 1:i + config.block_size + 1] for i in starts]).to(device)
-            _, loss = model(x, y)
-            losses.append(loss.item())
-        results[name] = sum(losses) / len(losses)
-    model.train()
+    try:
+        for name, source in (("train", train_ids), ("validation", val_ids)):
+            last_start = len(source) - config.block_size - 1
+            if last_start < 0:
+                raise ValueError(
+                    f"{name} data must contain at least {config.block_size + 1} tokens; "
+                    f"found {len(source)}."
+                )
+            window_count = min(batches * batch_size, last_start + 1)
+            starts = torch.linspace(0, last_start, steps=window_count).round().long().unique()
+            losses, token_count = 0.0, 0
+            for offset in range(0, len(starts), batch_size):
+                selected = starts[offset:offset + batch_size].tolist()
+                x = torch.stack([source[i:i + config.block_size] for i in selected]).to(device)
+                y = torch.stack([source[i + 1:i + config.block_size + 1] for i in selected]).to(device)
+                _, loss = model(x, y)
+                count = y.numel()
+                losses += loss.item() * count
+                token_count += count
+            results[name] = losses / token_count
+    finally:
+        model.train(was_training)
     return results
 
 
@@ -128,11 +142,13 @@ def main():
     for step in range(start_step + 1, start_step + args.steps + 1):
         x, y = batch()
         _, loss = model(x, y)
+        if not torch.isfinite(loss):
+            raise RuntimeError("Non-finite training loss; stopping.")
         optimizer.zero_grad(set_to_none=True)
         loss.backward()
         torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
-        if step == 1 or step % args.eval_interval == 0 or step == start_step + args.steps:
+        if step == start_step + 1 or step % args.eval_interval == 0 or step == start_step + args.steps:
             metrics = estimate_loss(model, train_ids, val_ids, config, args.batch_size, device, args.eval_batches)
             print(f"step {step} | train_loss {metrics['train']:.4f} | val_loss {metrics['validation']:.4f} | device {device}")
             improved = metrics["validation"] < best_val_loss
@@ -145,7 +161,8 @@ def main():
                 "data_sha256": {"train": train_sha256, "validation": validation_sha256},
                 "training": {"steps": step, "seed": args.seed, "learning_rate": args.learning_rate,
                              "train_codepoints": len(train_ids), "validation_codepoints": len(val_ids),
-                             "final_metrics": metrics, "tokenizer": "unicode_codepoint_v1"},
+                             "final_metrics": metrics, "tokenizer": "unicode_codepoint_v2",
+                             "validation": "deterministic_evenly_spaced_windows"},
             }
             torch.save(payload, latest_path)
             if improved:
