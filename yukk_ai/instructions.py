@@ -57,6 +57,10 @@ def split_instruction_examples(examples: list[dict[str, str]], validation_ratio:
         raise ValueError("validation_ratio must be between 0.05 and 0.4.")
     for language in sorted(LANGUAGES):
         group = [item for item in examples if item["language"] == language]
+        if len(group) < 2:
+            raise ValueError(
+                f"Need at least 2 distinct {language} instruction examples; found {len(group)}."
+            )
         source_count = len({item["source"] for item in group})
         if source_count < 2:
             raise ValueError(
