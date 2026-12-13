@@ -15,6 +15,10 @@ YUKK AI is an in-development, locally owned research project for Khmer and Engli
 - Runtime: generative inference remains disabled by default. The app uses the retrieval preview until a future checkpoint demonstrates meaningful capability.
 - Interpretation: successful execution proves the pipeline ran; it does not prove useful language ability. The tiny corpus is insufficient for broad generalization.
 
+## Training pipeline updates (13 December 2026)
+
+The current development pipeline now uses validation-loss-driven `ReduceLROnPlateau` scheduling and early stopping in both base pretraining and response-only SFT. Pretraining checkpoints preserve model, optimizer, scheduler, data fingerprints, and early-stopping progress so interrupted runs can resume against the exact same train/validation files. The CPU smoke test exercises a synthetic-data run, verifies that a stalled validation metric triggers learning-rate reduction and early stopping, resumes from the saved state, then runs SFT and generation. These are pipeline correctness checks only; they do not change the reported 0/28 benchmark result or establish model quality.
+
 ## Intended use
 
 Research, development, pipeline testing, and limited retrieval demonstration in Khmer and English. It is not suitable for unsupervised decisions or high-stakes advice.
@@ -27,7 +31,7 @@ The corpus and instruction set are extremely small. More training steps alone ca
 
 1. Build a larger, independently reviewed and permission-checked bilingual dataset.
 2. Add a learned subword tokenizer with explicit Khmer normalization tests.
-3. Use validation-driven SFT early stopping, a plateau learning-rate scheduler, and unique examples per batch; measure train/validation response loss and qualitative generations, not only exact-match benchmark scores.
+3. Extend training provenance and experiment tracking; the current pretraining and SFT scripts already use validation-driven early stopping and plateau learning-rate scheduling, while the CPU smoke test checks pretraining scheduler restoration.
 4. Expand held-out benchmark coverage without leaking benchmark answers into training.
 5. Require meaningful bilingual quality thresholds and human evaluation before enabling generative inference.
 
