@@ -107,6 +107,10 @@ python evaluate_benchmark.py --checkpoint checkpoints/yukk_sft_best.pt --data da
 
 The runner reports exact-match accuracy overall, by language, and by category, plus per-case outputs. Exact match is intentionally strict and is only a small regression benchmark—not a measure of general intelligence. Do not treat scores on placeholder or tiny datasets as evidence of broad capability.
 
+## Bilingual dataset collection
+
+See [the dataset collection guide](docs/DATASET_COLLECTION.md) and [the draft JSON Schema](schemas/instruction-draft.schema.json). Incoming batches can be validated and safely appended with `python scripts/collect_instruction_drafts.py --input incoming/batch.jsonl --output data/instructions_drafts.jsonl`. The intake process is pending-only and never writes to the approved training manifest or benchmark.
+
 ## Pending dataset drafts (separate from training)\n\nNew examples can be collected in a separate JSONL file and audited without touching the approved training manifest. Every draft must remain `review_status: pending`, include provenance/license/permission fields, use a canonical category, and must not carry reviewer approval metadata. The audit checks duplicate IDs/content and exact prompt collisions against the frozen benchmark. It never approves drafts or makes them training-eligible.\n\n```bash\npython scripts/audit_instruction_drafts.py --drafts data/instructions_drafts.jsonl\n```\n\nOnly after a real independent human review should selected records be exported through the Review Desk into the approved manifest with truthful review metadata.\n\n## Dataset quality and human review
 
 Run the structural and readiness audit before expanding or training on data:
