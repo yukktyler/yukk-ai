@@ -2,17 +2,18 @@
 
 ## Current identity
 
-YUKK AI is an in-development, locally owned research project for Khmer and English. It contains a custom decoder-only Transformer, a UTF-8 byte tokenizer, pretraining and response-only fine-tuning scripts, a retrieval preview, and a small web interface.
+YUKK AI is an in-development, locally owned research project for Khmer and English. It contains a custom decoder-only Transformer, a Unicode code-point tokenizer with an explicit end-of-response token, pretraining and response-only fine-tuning scripts, a retrieval preview, and a small web interface.
 
 ## Actual model status (13 December 2026)
 
-- Architecture: decoder-only Transformer, 4 layers, 4 attention heads, 128-dimensional embeddings, 128-byte context.
-- Tokenizer in the first checkpoint: UTF-8 byte tokenizer with a 256-token vocabulary. A new experimental Unicode code-point tokenizer is now implemented for the next training run; it will be evaluated separately.
-- Training run: completed on GitHub Actions using 300 pretraining steps and 200 supervised fine-tuning steps.
-- Checkpoints: `best.pt`, `latest.pt`, `yukk_sft.pt`, and `yukk_sft_best.pt` were produced and uploaded as the `yukk-ai-model-checkpoints` workflow artifact. They are not committed to Git history; the artifact expires after 30 days unless downloaded or preserved separately.
-- Benchmark: 0/28 exact matches (0/14 English and 0/14 Khmer) on the current small frozen benchmark.
-- Runtime: generative inference is disabled by default. The app uses the transparent retrieval preview until a future checkpoint demonstrates meaningful benchmark improvement.
-- This is a successful pipeline execution, not a successful capability evaluation.
+- Architecture: decoder-only Transformer, 4 layers, 4 attention heads, 128-dimensional embeddings, 256-code-point context in the latest run.
+- Tokenizer: corpus-fitted Unicode code-point tokenizer. The next training run will use a dedicated EOS token so generation can stop at a learned response boundary. This is not a learned subword tokenizer; combining marks remain separate tokens and unseen code points map to UNK.
+- Latest training run: GitHub Actions run [49067102346](https://github.com/yukktyler/yukk-ai/actions/runs/49067102346) completed successfully with 1,000 pretraining steps and 500 response-only SFT steps.
+- Checkpoints: best.pt, latest.pt, yukk_sft.pt, and yukk_sft_best.pt were uploaded as the yukk-ai-model-checkpoints artifact. The artifact has 30-day retention and is not committed to Git history.
+- Data: 56 instruction examples (28 English, 28 Khmer), 8 short source documents, and a separate 28-case benchmark (14 per language).
+- Benchmark: 0/28 exact matches (0% overall; 0/14 English and 0/14 Khmer). Generated responses were repetitive or malformed.
+- Runtime: generative inference remains disabled by default. The app uses the retrieval preview until a future checkpoint demonstrates meaningful capability.
+- Interpretation: successful execution proves the pipeline ran; it does not prove useful language ability. The tiny corpus is insufficient for broad generalization.
 
 ## Intended use
 
@@ -20,20 +21,20 @@ Research, development, pipeline testing, and limited retrieval demonstration in 
 
 ## Limitations
 
-The first byte tokenizer was inefficient for Khmer and its 128-byte context truncated many bilingual prompts. The next run uses a corpus-fitted Unicode code-point tokenizer and a 256-code-point context. This is an incremental improvement, not a subword tokenizer; combining marks remain separate tokens and unseen code points map to UNK. The seed corpus is tiny (56 instruction examples and 8 short source documents) and cannot teach broad language competence, robust reasoning, factual knowledge, or safe tool use. The first trained checkpoint produced malformed or repetitive completions and failed every benchmark case. Do not enable generative inference for end users based on that run. A second experimental tokenizer/training run is being prepared and must pass a fresh benchmark before any inference is enabled.
+The corpus and instruction set are extremely small. More training steps alone cannot create missing knowledge and may simply overfit. The code-point tokenizer is less efficient than a reviewed subword tokenizer. The 28-case exact-match benchmark is a narrow regression check, not a general intelligence score. Do not enable generative inference for end users based on the current run.
 
 ## Next research priorities
 
-1. Replace the byte tokenizer with a reviewed subword tokenizer that handles Khmer Unicode efficiently.
-2. Increase context length and design explicit prompt/response boundaries that are not truncated.
-3. Expand the corpus substantially with independently verified, licensed Khmer and English material.
-4. Add broader held-out benchmarks and qualitative human evaluation.
-5. Require minimum bilingual benchmark thresholds before enabling generative inference.
+1. Build a larger, independently reviewed and permission-checked bilingual dataset.
+2. Add a learned subword tokenizer with explicit Khmer normalization tests.
+3. Measure train/validation response loss and qualitative generations, not only exact-match benchmark scores.
+4. Expand held-out benchmark coverage without leaking benchmark answers into training.
+5. Require meaningful bilingual quality thresholds and human evaluation before enabling generative inference.
 
 ## Data governance
 
-The repository audit checks metadata and review flags but cannot independently establish legal rights, factual correctness, naturalness, or the quality of a human review. Keep benchmark examples separate from training data. Approval metadata is a declaration, not an independent verification of truth or licensing.
+The repository audit checks metadata and review flags but cannot independently establish legal rights, factual correctness, naturalness, or the quality of a review. Keep benchmark examples separate from training data. Approval metadata is a declaration, not an independent verification of truth or licensing.
 
 ## Reproduction
 
-See README.md and docs/RUN_LOCAL.md for environment setup, corpus preparation, gated training, and evaluation commands. Training artifacts are generated by the manual GitHub Actions workflow and are not stored in Git history.
+See README.md and docs/RUN_LOCAL.md for setup, gated training, and evaluation. Training artifacts are generated by the manual GitHub Actions workflow and are not stored in Git history.
