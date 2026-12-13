@@ -7,7 +7,7 @@ from yukk_ai.dataset import load_documents, prepare_dataset, split_documents
 
 def make_manifest(root, docs):
     manifest = root / "data" / "manifest.json"
-    manifest.parent.mkdir(parents=True)
+    manifest.parent.mkdir(parents=True, exist_ok=True)
     manifest.write_text(json.dumps({"documents": docs}), encoding="utf-8")
     return manifest
 
