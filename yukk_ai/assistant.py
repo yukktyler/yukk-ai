@@ -67,7 +67,7 @@ class YukkAssistant:
             return result
         import torch
         tokenizer=ByteTokenizer()
-        prompt=f"### User ({language or 'auto'})\n{message}\n### Assistant\n"
+        prompt=f"### Instruction ({language or 'english'})\n{message}\n### Response\n"
         ids=tokenizer.encode(prompt)[-self.config.block_size:]
         input_ids=torch.tensor([ids or [32]],dtype=torch.long,device=self.device)
         with torch.no_grad():
