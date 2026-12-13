@@ -25,8 +25,11 @@ A capable general-purpose assistant comparable to large commercial models cannot
 - [x] Automated bilingual dataset quality/readiness audit
 - [x] Human review workflow and separate training/benchmark approval gates
 - [ ] Human review and approval of expanded corpus and benchmark
-- [ ] Conversation memory and safe tool layer
-- [ ] Web, mobile, desktop, and voice interfaces
+- [x] Minimal local HTTP chat API and responsive Khmer-English web chat preview
+- [x] Honest health endpoint distinguishes retrieval preview from trained Transformer
+- [x] Manual training pipeline with explicit dataset review gates
+- [ ] Conversation memory and authenticated safe tool layer
+- [ ] Hosted backend, mobile, desktop, and voice interfaces
 
 ## Setup
 
@@ -97,7 +100,7 @@ Run the structural and readiness audit before expanding or training on data:
 python scripts/audit_dataset.py
 ```
 
-The report is written to `reports/data_quality.json`. It checks bilingual counts, benchmark category coverage, duplicate benchmark prompts, and explicit review status. The current v1 data is expected to report `needs_review`: only 8 instructions per language and 4 benchmark cases per language are present, and none are marked as independently human-reviewed. This is an honest gate, not a CI failure. See `docs/DATA_REVIEW.md` before marking records approved. The audit cannot verify truth, legal permissions, or the quality of a review.
+The report is written to `reports/data_quality.json`. It checks bilingual counts, benchmark category coverage, duplicate benchmark prompts, and explicit review status. Current v1+v2 data is expected to report `needs_review`: the 56 instruction examples and 28 benchmark cases have not yet been independently reviewed. See `docs/DATA_REVIEW.md` before marking records approved. The audit cannot verify truth, legal permissions, or the quality of a review. The manual `YUKK AI gated training` GitHub Actions workflow refuses to train until both data gates pass; it then pretrains, fine-tunes, runs the benchmark, and uploads checkpoint artifacts. It is CPU-only and may take a long time.
 
 ## Tests
 
@@ -113,7 +116,7 @@ GitHub Actions runs the test suite on pushes and pull requests to `main`.
 - `yukk_ai/`: model, configuration, tokenizer, dataset, instruction and evaluation utilities
 - `train.py`: resumable next-token language-model pretraining with best-checkpoint tracking
 - `train_sft.py`: response-only supervised fine-tuning from a compatible checkpoint
-- `generate.py`: text generation from a saved checkpoint
+- `generate.py`: text generation from a saved checkpoint\n- `yukk_ai/assistant.py` and `yukk_ai/server.py`: local chat runtime and HTTP API\n- `index.html`: responsive bilingual chat interface\n- `.github/workflows/train-model.yml`: gated manual training and evaluation workflow
 - `evaluate_benchmark.py`: frozen bilingual exact-match regression benchmark
 - `data/raw/`: original bilingual seed corpus v1 and v2 (8 documents)
 - `data/manifest.json`: corpus provenance metadata
