@@ -2,7 +2,7 @@
 
 **A personal AI model built from scratch — starting with a small, transparent research model.**
 
-YUKK AI is designed to grow into a Khmer- and English-capable assistant across web, iPhone/iPad, and desktop. Its core model will be implemented and trained from randomly initialized weights. It will not depend on a hosted AI API as its brain.
+YUKK AI is designed to grow into a Khmer- and English-capable assistant across web, iPhone/iPad, and desktop. Its core model is implemented and trained from randomly initialized weights. It does not depend on a hosted AI API as its brain.
 
 ## Reality check
 
@@ -10,15 +10,16 @@ A capable general-purpose assistant comparable to large commercial models cannot
 
 ## Current milestone: Foundation
 
-- [x] Custom UTF-8 byte tokenizer (handles Khmer and English without an external tokenizer)
+- [x] Custom UTF-8 byte tokenizer (handles Khmer and English bytes)
 - [x] Decoder-only Transformer with causal self-attention
 - [x] Training loop from random initialization
 - [x] Checkpoint save/load and text generation
-- [x] Bilingual dataset manifest and provenance-aware document-level preparation pipeline
-- [ ] Curated, legally usable Khmer + English training corpus
+- [x] Bilingual corpus manifest and provenance-aware preparation
+- [x] Bilingual instruction/response validation and preparation
+- [x] Response-only SFT loss masking for instruction tuning
 - [x] Initial evaluation scoring and human-reviewed improvement proposals
-- [x] Corpus inspection and held-out validation loss during training
-- [ ] Larger frozen Khmer + English capability benchmark and instruction-tuning data
+- [ ] Curated, legally usable Khmer + English training corpus
+- [ ] Larger frozen Khmer + English capability benchmark
 - [ ] Conversation memory and safe tool layer
 - [ ] Web, mobile, desktop, and voice interfaces
 
@@ -33,32 +34,43 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Add permission-verified source files under `data/raw/khmer/` and `data/raw/english/`, then copy and complete `data/manifest.example.json` as `data/manifest.json`. Prepare and inspect the document-level splits before training:
+### Language-model corpus training
+
+Add permission-verified source files under `data/raw/khmer/` and `data/raw/english/`, then copy and complete `data/manifest.example.json` as `data/manifest.json`:
 
 ```bash
 python scripts/prepare_dataset.py --manifest data/manifest.json
 python scripts/validate_corpus.py --data data/processed/train.txt
 python scripts/validate_corpus.py --data data/processed/validation.txt
 python train.py --steps 1000 --eval-interval 100
-python generate.py --prompt "សួស្តី" --checkpoint checkpoints/latest.pt
 ```
 
-The starter configuration is intentionally small and CPU-friendly. A free notebook GPU may speed up experiments, but availability and quotas are not guaranteed. Do not upload private conversations, passwords, API keys, or copyrighted corpora without permission.
+### Instruction tuning
+
+Copy `data/instructions.example.jsonl` to `data/instructions.jsonl`, replace all placeholders, and verify permission for every source before setting `permission_confirmed` to true:
+
+```bash
+python scripts/prepare_instructions.py --manifest data/instructions.jsonl
+python train_sft.py --steps 500 --eval-interval 50
+```
+
+The instruction SFT stage currently initializes a fresh model rather than loading a pretrained checkpoint. It uses response-only loss masking, but the byte tokenizer and context length are still starter-scale. See [data/README.md](data/README.md) for schema and limitations.
 
 ## Project structure
 
-- `yukk_ai/`: model, configuration, tokenizer, corpus checks, evaluation, and improvement proposals
-- `train.py`: training from scratch
-- `generate.py`: sampling from a saved checkpoint
+- `yukk_ai/`: model, configuration, tokenizer, dataset and evaluation utilities
+- `train.py`: next-token language-model training from random initialization
+- `train_sft.py`: response-only supervised fine-tuning
+- `generate.py`: text generation from a saved checkpoint
 - `data/raw/`: user-provided Khmer and English source files (not committed)
-- `data/manifest.example.json`: dataset provenance template
-- `scripts/prepare_dataset.py`: document-level bilingual dataset preparation
-- `tests/`: model, corpus, evaluation, and improvement checks
+- `data/instructions.example.jsonl`: instruction dataset template with unapproved placeholders
+- `scripts/`: corpus and instruction preparation tools
+- `tests/`: automated tests
 - `docs/SELF_IMPROVEMENT.md`: safe, human-reviewed improvement workflow
 
-## Important next step
+## Important limitations
 
-A model trained on a tiny corpus will mostly memorize that corpus. Before expecting helpful answers, we need a substantial, clean, licensed dataset and repeatable evaluation. Training loss alone does not prove reasoning or factual accuracy. The training script now reports both training and held-out validation loss. This is an early diagnostic, not a benchmark against commercial assistants. The improvement module creates proposals for human review; it does not autonomously execute code or deploy changes.
+A tiny corpus will mostly be memorized. Training loss alone does not prove reasoning or factual accuracy. The improvement module creates proposals for human review; it does not autonomously execute code or deploy changes. Dataset scripts verify declared metadata and file handling, not the legal accuracy of license claims or the factual quality of content. Do not upload private conversations, passwords, API keys, or copyrighted corpora without permission.
 
 ## License
 
