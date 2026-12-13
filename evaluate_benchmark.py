@@ -119,13 +119,14 @@ def main():
     if args.max_new_tokens < 1 or args.temperature < 0:
         raise SystemExit("max-new-tokens must be positive and temperature non-negative.")
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    results = run(args.checkpoint, load_cases(args.data), args.max_new_tokens, args.temperature, device)
+    cases = load_cases(args.data)
+    results = run(args.checkpoint, cases, args.max_new_tokens, args.temperature, device)
     report = {
         "checkpoint": str(args.checkpoint),
         "device": device,
-        "note": "Exact match is the strict pass metric. Unicode-normalized exact and character F1 are diagnostics only; character overlap does not establish semantic correctness.",
+        "note": "The overall metric includes every supplied case. Use review:approved for the human-approved benchmark subset; pending and unspecified cases are reported separately and must not be treated as release evidence. Exact match is the strict pass metric. Unicode-normalized exact and character F1 are diagnostics only; character overlap does not establish semantic correctness.",
         "summary": summarize(results),
-        "review_status_counts": dict(Counter(row.get("review_status", "unspecified") for row in load_cases(args.data))),
+        "review_status_counts": dict(Counter(row.get("review_status", "unspecified") for row in cases)),
         "results": results,
     }
     destination = Path(args.report)
