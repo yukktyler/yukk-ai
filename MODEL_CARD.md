@@ -7,7 +7,7 @@ YUKK AI is an in-development, locally owned research project for Khmer and Engli
 ## Actual model status (13 December 2026)
 
 - Architecture: decoder-only Transformer, 4 layers, 4 attention heads, 128-dimensional embeddings, 128-byte context.
-- Tokenizer: UTF-8 byte tokenizer with a 256-token vocabulary.
+- Tokenizer in the first checkpoint: UTF-8 byte tokenizer with a 256-token vocabulary. A new experimental Unicode code-point tokenizer is now implemented for the next training run; it will be evaluated separately.
 - Training run: completed on GitHub Actions using 300 pretraining steps and 200 supervised fine-tuning steps.
 - Checkpoints: `best.pt`, `latest.pt`, `yukk_sft.pt`, and `yukk_sft_best.pt` were produced and uploaded as the `yukk-ai-model-checkpoints` workflow artifact. They are not committed to Git history; the artifact expires after 30 days unless downloaded or preserved separately.
 - Benchmark: 0/28 exact matches (0/14 English and 0/14 Khmer) on the current small frozen benchmark.
@@ -20,7 +20,7 @@ Research, development, pipeline testing, and limited retrieval demonstration in 
 
 ## Limitations
 
-The byte tokenizer is inefficient for Khmer and the 128-byte context is too short for many bilingual prompts. The seed corpus is tiny (56 instruction examples and 8 short source documents) and cannot teach broad language competence, robust reasoning, factual knowledge, or safe tool use. The current trained checkpoint produced malformed or repetitive completions and failed every benchmark case. Do not enable generative inference for end users based on this run.
+The first byte tokenizer was inefficient for Khmer and its 128-byte context truncated many bilingual prompts. The next run uses a corpus-fitted Unicode code-point tokenizer and a 256-code-point context. This is an incremental improvement, not a subword tokenizer; combining marks remain separate tokens and unseen code points map to UNK. The seed corpus is tiny (56 instruction examples and 8 short source documents) and cannot teach broad language competence, robust reasoning, factual knowledge, or safe tool use. The first trained checkpoint produced malformed or repetitive completions and failed every benchmark case. Do not enable generative inference for end users based on that run. A second experimental tokenizer/training run is being prepared and must pass a fresh benchmark before any inference is enabled.
 
 ## Next research priorities
 
