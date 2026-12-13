@@ -149,3 +149,12 @@ def test_non_string_language_is_rejected(tmp_path):
     with pytest.raises(ValueError, match="language must be"):
         load_instruction_examples(path)
 
+
+
+def test_sft_batch_uses_unique_examples_when_dataset_is_large_enough():
+    from train_sft import make_batch
+    examples = [([token], [token]) for token in range(10, 18)]
+    x, y = make_batch(examples, batch_size=8, block_size=2, device="cpu")
+    assert x.shape == (8, 2)
+    assert len(set(x[:, 0].tolist())) == 8
+    assert y.shape == x.shape
