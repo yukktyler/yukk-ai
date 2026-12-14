@@ -46,6 +46,20 @@ Open the [Human review desk](review.html) to inspect instruction/response exampl
 
 **Current review hold:** all 56 instruction examples are marked approved. Three benchmark cases (`b02`, `b04`, `b06`) were rewritten to remove detected SFT overlap and are deliberately marked `pending`; they must be independently reviewed and re-approved before the gated training workflow can run. The latest lexical independence audit reports zero remaining overlap candidates, but this heuristic is not proof of independence.
 
+## Experimental tokenizer research
+
+An isolated `unicode_bpe_v1` tokenizer is available for research comparison with the stable NFC code-point tokenizer. It is not enabled in pretraining, SFT, checkpoint loading, or generation. Compare token counts and held-out unknown-token rates using separate training and evaluation text files:
+
+```bash
+python scripts/compare_tokenizers.py \
+  --train-text data/processed/train.txt \
+  --evaluation-text data/processed/validation.txt \
+  --bpe-vocab-size 512 \
+  --report reports/tokenizer_comparison.json
+```
+
+Both vocabularies are fitted only on the training split. Token-count reduction is a tokenizer efficiency diagnostic, not evidence of better language quality or benchmark accuracy. Do not switch production checkpoints to BPE until compatibility, bilingual held-out coverage, and benchmark quality are independently validated.
+
 ## Run the YUKK AI chat preview
 
 The responsive chat interface is deployed on GitHub Pages and includes a PWA manifest, app icon, and offline shell caching for supported browsers. The offline mode preserves the interface and may use cached static data; it does not make the trained model available offline. iOS installation and offline behavior depend on Safari's current PWA support and storage policies. It uses a limited static retrieval fallback over the seed examples, so it can return matching stored answers without a backend; this is not generative AI. For local Transformer inference, run `python -m yukk_ai.server` and connect the UI to the API URL. GitHub Pages cannot run the Python/PyTorch model server. See [docs/RUN_LOCAL.md](docs/RUN_LOCAL.md).
