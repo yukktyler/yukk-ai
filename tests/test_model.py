@@ -193,3 +193,59 @@ def test_benchmark_summary_keeps_pending_cases_out_of_approved_metrics():
     assert summary["review:approved"]["exact_accuracy"] == 1.0
     assert summary["review:pending"]["total"] == 1
     assert summary["review:unspecified"]["total"] == 1
+
+
+import unicodedata
+
+from yukk_ai.tokenizer import BPETokenizer, UnicodeTokenizer
+
+
+def test_bpe_round_trip_and_serialization_for_khmer_and_english():
+    text = "YUKK AI សួស្តី សួស្តី world world"
+    tokenizer = BPETokenizer.fit(text, vocab_size=80)
+    restored = BPETokenizer.from_dict(tokenizer.to_dict())
+    assert tokenizer.to_dict()["type"] == "unicode_bpe_v1"
+    assert restored.decode(restored.encode(text)) == text
+    assert restored.vocab_size == tokenizer.vocab_size
+
+
+def test_bpe_normalizes_nfc_and_handles_unknown_characters():
+    text = "café សួស្តី"
+    decomposed = unicodedata.normalize("NFD", text)
+    tokenizer = BPETokenizer.fit(text, vocab_size=40)
+    assert tokenizer.encode(text) == tokenizer.encode(decomposed)
+    assert tokenizer.decode(tokenizer.encode(decomposed)) == text
+    assert BPETokenizer.UNK_ID in tokenizer.encode("🙂")
+
+
+def test_bpe_merges_repeated_pairs_and_reduces_token_count():
+    text = "abababab សួស្តីសួស្តី"
+    tokenizer = BPETokenizer.fit(text, vocab_size=40)
+    encoded = tokenizer.encode(text)
+    assert tokenizer.merges
+    assert len(encoded) < len(text)
+    assert tokenizer.decode(encoded) == text
+
+
+def test_bpe_rejects_invalid_serialized_vocab_and_empty_training_text():
+    import pytest
+    with pytest.raises(ValueError, match="empty"):
+        BPETokenizer.fit("")
+    with pytest.raises(ValueError, match="vocabulary size"):
+        BPETokenizer.from_dict({
+            "type": "unicode_bpe_v1", "vocab_size": 999,
+            "characters": ["a"], "merges": []
+        })
+
+
+def test_bpe_does_not_merge_across_unknown_codepoints():
+    tokenizer = BPETokenizer.fit("abababab", vocab_size=10)
+    encoded = tokenizer.encode("ab🙂ab")
+    assert encoded.count(BPETokenizer.UNK_ID) == 1
+    assert tokenizer.decode(encoded) == "ab�ab"
+
+
+def test_legacy_unicode_tokenizer_remains_independent_of_bpe():
+    tokenizer = UnicodeTokenizer.fit("hello សួស្តី")
+    assert tokenizer.to_dict()["type"] == "unicode_codepoint_v3"
+    assert UnicodeTokenizer.from_dict(tokenizer.to_dict()).decode(tokenizer.encode("hello")) == "hello"
