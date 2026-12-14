@@ -53,6 +53,8 @@ def main():
         assert pretrained.is_file() and latest.is_file(), "Pretraining checkpoints are missing"
         import torch
         saved = torch.load(latest, map_location="cpu", weights_only=True)
+        assert saved["tokenizer"]["type"] == "unicode_codepoint_v3", "Pretraining checkpoint did not record NFC tokenizer v3"
+        assert saved["training"]["tokenizer"] == "unicode_codepoint_v3", "Training metadata tokenizer version is stale"
         assert "scheduler" in saved and "evaluations_without_improvement" in saved, (
             "Pretraining checkpoint is missing scheduler/early-stopping state"
         )
