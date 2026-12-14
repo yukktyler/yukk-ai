@@ -188,7 +188,7 @@ def main():
                              "early_stopping_patience": args.early_stopping_patience,
                              "min_delta": args.min_delta,
                              "train_codepoints": len(train_ids), "validation_codepoints": len(val_ids),
-                             "final_metrics": metrics, "tokenizer": "unicode_codepoint_v2", "vocabulary_fit": "training_split_only",
+                             "final_metrics": metrics, "tokenizer": tokenizer.to_dict()["type"], "vocabulary_fit": "training_split_only",
                              "validation": "deterministic_evenly_spaced_windows"},
             }
             torch.save(payload, latest_path)
