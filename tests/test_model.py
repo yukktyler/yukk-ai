@@ -274,3 +274,13 @@ def test_tokenizer_comparison_rejects_empty_splits():
         compare_tokenizers("", "evaluation")
     with pytest.raises(ValueError, match="Evaluation text"):
         compare_tokenizers("training", "")
+
+
+def test_bpe_rejects_malformed_merge_pairs():
+    import pytest
+
+    with pytest.raises(ValueError, match="exactly two string tokens"):
+        BPETokenizer.from_dict({
+            "type": "unicode_bpe_v1", "vocab_size": 5,
+            "characters": ["a", "b"], "merges": ["ab"]
+        })
