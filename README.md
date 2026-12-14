@@ -54,6 +54,8 @@ An isolated `unicode_bpe_v1` tokenizer is available for research comparison with
 python scripts/compare_tokenizers.py \
   --train-text data/processed/train.txt \
   --evaluation-text data/processed/validation.txt \
+  --evaluation-khmer data/processed/validation-khmer.txt \
+  --evaluation-english data/processed/validation-english.txt \
   --bpe-vocab-size 512 \
   --report reports/tokenizer_comparison.json
 ```
