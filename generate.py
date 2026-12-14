@@ -21,6 +21,13 @@ def main():
     tokenizer = UnicodeTokenizer.from_dict(saved["tokenizer"])
     if tokenizer.vocab_size != config.vocab_size:
         raise ValueError("Checkpoint tokenizer vocabulary does not match model config.")
+    recorded_tokenizer = saved.get("training", {}).get("tokenizer")
+    actual_tokenizer = tokenizer.to_dict()["type"]
+    if recorded_tokenizer is not None and recorded_tokenizer != actual_tokenizer:
+        raise ValueError(
+            "Checkpoint tokenizer metadata does not match the serialized tokenizer "
+            f"({recorded_tokenizer!r} != {actual_tokenizer!r})."
+        )
     model = YukkLanguageModel(config).to(device)
     model.load_state_dict(saved["model"], strict=True)
     model.eval()
