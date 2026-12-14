@@ -260,9 +260,9 @@ def test_tokenizer_comparison_fits_training_only_and_reports_held_out_metrics():
         bpe_vocab_size=32,
     )
     assert report["training"]["bpe_merge_count"] > 0
-    assert report["evaluation"]["unicode_codepoint_v3"]["unknown_tokens"] == 1
-    assert report["evaluation"]["unicode_bpe_v1"]["unknown_tokens"] == 1
-    assert 0.0 <= report["evaluation"]["bpe_token_count_reduction_vs_codepoint"] <= 1.0
+    assert report["evaluation"]["overall"]["unicode_codepoint_v3"]["unknown_tokens"] == 1
+    assert report["evaluation"]["overall"]["unicode_bpe_v1"]["unknown_tokens"] == 1
+    assert 0.0 <= report["evaluation"]["overall"]["bpe_token_count_reduction_vs_codepoint"] <= 1.0
     assert any("not evidence of better language quality" in note for note in report["limitations"])
 
 
@@ -284,3 +284,31 @@ def test_bpe_rejects_malformed_merge_pairs():
             "type": "unicode_bpe_v1", "vocab_size": 5,
             "characters": ["a", "b"], "merges": ["ab"]
         })
+
+
+def test_tokenizer_comparison_reports_khmer_and_english_separately():
+    from yukk_ai.tokenizer_comparison import compare_tokenizers
+
+    report = compare_tokenizers(
+        "English hello world. Khmer សួស្តី ពិភពលោក។",
+        "English held out. Khmer សួស្តី។",
+        bpe_vocab_size=40,
+        language_evaluations={
+            "english": "hello hello world",
+            "khmer": "សួស្តី ពិភពលោក។",
+        },
+    )
+    by_language = report["evaluation"]["by_language"]
+    assert set(by_language) == {"english", "khmer"}
+    for language in ("english", "khmer"):
+        assert "unknown_rate" in by_language[language]["unicode_bpe_v1"]
+        assert "bpe_token_count_reduction_vs_codepoint" in by_language[language]
+    assert "evaluation" in report["limitations"][3]
+
+
+def test_tokenizer_comparison_rejects_unknown_language_keys():
+    import pytest
+    from yukk_ai.tokenizer_comparison import compare_tokenizers
+
+    with pytest.raises(ValueError, match="Unsupported language"):
+        compare_tokenizers("training text", "evaluation text", language_evaluations={"french": "bonjour"})
