@@ -7,7 +7,7 @@ YUKK AI is an in-development, locally owned research project for Khmer and Engli
 ## Actual model status (13 December 2026)
 
 - Architecture: decoder-only Transformer, 4 layers, 4 attention heads, 128-dimensional embeddings, 256-code-point context in the latest run.
-- Tokenizer: corpus-fitted Unicode code-point tokenizer. New tokenizer v3 normalizes input to Unicode NFC before fitting/encoding; legacy v1/v2 checkpoints preserve their original encoding behavior. The EOS-enabled format uses a dedicated EOS token. This is not a learned subword tokenizer; remaining combining marks stay separate tokens and unseen code points map to UNK.
+- Tokenizer: production pipeline remains on corpus-fitted Unicode code-point tokenizer v3, which normalizes input to Unicode NFC; legacy v1/v2 checkpoints preserve their original encoding behavior. The EOS-enabled format uses a dedicated EOS token. An isolated experimental `unicode_bpe_v1` implementation and held-out comparison utility have been added, but BPE is not wired into pretraining, SFT, checkpoint loading, or generation. It must pass independent coverage, compatibility, and quality evaluation before adoption.
 - Latest EOS-enabled training run: GitHub Actions run [49068927424](https://github.com/yukktyler/yukk-ai/actions/runs/49068927424) completed successfully with 1,000 pretraining steps and 500 response-only SFT steps.
 - Checkpoints: best.pt, latest.pt, yukk_sft.pt, and yukk_sft_best.pt were uploaded as the yukk-ai-model-checkpoints artifact. The artifact has 30-day retention and is not committed to Git history.
 - Data: 56 instruction examples (28 English, 28 Khmer), 8 short source documents, and a separate 28-case benchmark (14 per language).
@@ -30,7 +30,7 @@ The corpus and instruction set are extremely small. More training steps alone ca
 ## Next research priorities
 
 1. Build a larger, independently reviewed and permission-checked bilingual dataset.
-2. Add a learned subword tokenizer with explicit Khmer normalization tests.
+2. Evaluate experimental BPE against code-point v3 on a larger, permission-checked bilingual corpus and held-out text; do not switch checkpoints until quality and compatibility gates pass.
 3. Extend training provenance and experiment tracking; the current pretraining and SFT scripts already use validation-driven early stopping and plateau learning-rate scheduling, while the CPU smoke test checks pretraining scheduler restoration.
 4. Expand held-out benchmark coverage without leaking benchmark answers into training.
 5. Require meaningful bilingual quality thresholds and human evaluation before enabling generative inference.
