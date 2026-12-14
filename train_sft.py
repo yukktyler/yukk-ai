@@ -160,6 +160,7 @@ def main():
                 torch.save({"model": model.state_dict(), "config": config.to_dict(),
                     "tokenizer": tokenizer.to_dict(), "training": {
                     "method": "response_only_sft", "steps": step, "seed": args.seed,
+                    "tokenizer": tokenizer.to_dict()["type"],
                     "learning_rate": args.learning_rate, "final_train_loss": final_train_loss,
                     "final_validation_loss": val_loss, "best_validation_loss": best_val_loss,
                     "best_step": best_step, "initialized_from": args.pretrained_checkpoint,
