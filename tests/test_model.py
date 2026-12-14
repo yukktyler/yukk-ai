@@ -30,7 +30,7 @@ def test_unicode_tokenizer_serialization_and_unknown_character():
 
 def test_unicode_tokenizer_v3_normalizes_canonical_unicode_equivalents():
     import unicodedata
-    composed = "caf\\u00e9 សួស្តី"
+    composed = "café សួស្តី"
     decomposed = unicodedata.normalize("NFD", composed)
     tokenizer = UnicodeTokenizer.fit(composed)
     assert tokenizer.to_dict()["type"] == "unicode_codepoint_v3"
