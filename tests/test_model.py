@@ -249,3 +249,28 @@ def test_legacy_unicode_tokenizer_remains_independent_of_bpe():
     tokenizer = UnicodeTokenizer.fit("hello សួស្តី")
     assert tokenizer.to_dict()["type"] == "unicode_codepoint_v3"
     assert UnicodeTokenizer.from_dict(tokenizer.to_dict()).decode(tokenizer.encode("hello")) == "hello"
+
+
+def test_tokenizer_comparison_fits_training_only_and_reports_held_out_metrics():
+    from yukk_ai.tokenizer_comparison import compare_tokenizers
+
+    report = compare_tokenizers(
+        "hello hello សួស្តី សួស្តី",
+        "hello 🙂 សួស្តី",
+        bpe_vocab_size=32,
+    )
+    assert report["training"]["bpe_merge_count"] > 0
+    assert report["evaluation"]["unicode_codepoint_v3"]["unknown_tokens"] == 1
+    assert report["evaluation"]["unicode_bpe_v1"]["unknown_tokens"] == 1
+    assert 0.0 <= report["evaluation"]["bpe_token_count_reduction_vs_codepoint"] <= 1.0
+    assert any("not evidence of better language quality" in note for note in report["limitations"])
+
+
+def test_tokenizer_comparison_rejects_empty_splits():
+    import pytest
+    from yukk_ai.tokenizer_comparison import compare_tokenizers
+
+    with pytest.raises(ValueError, match="Training text"):
+        compare_tokenizers("", "evaluation")
+    with pytest.raises(ValueError, match="Evaluation text"):
+        compare_tokenizers("training", "")
