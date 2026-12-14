@@ -101,7 +101,15 @@ class BPETokenizer:
 
     def __init__(self, characters: list[str], merges: list[tuple[str, str]], include_eos: bool = True):
         self.characters = list(characters)
-        self.merges = [tuple(pair) for pair in merges]
+        raw_merges = list(merges)
+        if any(
+            not isinstance(pair, (list, tuple))
+            or len(pair) != 2
+            or any(not isinstance(token, str) for token in pair)
+            for pair in raw_merges
+        ):
+            raise ValueError("Each BPE merge must contain exactly two string tokens.")
+        self.merges = [tuple(pair) for pair in raw_merges]
         self.include_eos = include_eos
         if any(not isinstance(ch, str) or len(ch) != 1 for ch in self.characters):
             raise ValueError("BPE base vocabulary must contain single Unicode code points.")
