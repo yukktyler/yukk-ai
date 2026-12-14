@@ -146,8 +146,6 @@ class BPETokenizer:
                 break
             merged = best_pair[0] + best_pair[1]
             sequences = [
-                [*[]] for _ in ()
-            ] if False else [
                 cls._merge_sequence(sequence, best_pair, merged) for sequence in sequences
             ]
             merges.append(best_pair)
