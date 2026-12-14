@@ -97,6 +97,13 @@ def main():
         ], env, ROOT)
         best_sft = checkpoints / "smoke_sft_best.pt"
         assert sft_checkpoint.is_file() and best_sft.is_file(), "SFT checkpoints are missing"
+        sft_saved = torch.load(best_sft, map_location="cpu", weights_only=True)
+        assert sft_saved["tokenizer"]["type"] == "unicode_codepoint_v3", (
+            "SFT checkpoint did not preserve NFC tokenizer v3"
+        )
+        assert sft_saved["training"]["tokenizer"] == "unicode_codepoint_v3", (
+            "SFT training metadata did not record tokenizer v3"
+        )
 
         run([
             sys.executable, str(ROOT / "generate.py"),
