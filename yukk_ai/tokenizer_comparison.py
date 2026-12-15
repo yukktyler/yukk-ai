@@ -15,7 +15,8 @@ def _metrics(tokenizer, text: str) -> dict:
         "characters": len(normalized_text),
         "tokens": len(ids),
         "unknown_tokens": unknown,
-        "unknown_rate": unknown / len(ids) if ids else 0.0,
+        "unknown_rate_per_token": unknown / len(ids) if ids else 0.0,
+        "unknown_character_rate": unknown / len(normalized_text) if normalized_text else 0.0,
         "round_trip_exact": decoded == normalized_text,
     }
 
