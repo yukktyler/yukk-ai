@@ -128,6 +128,16 @@ def _write_split(documents: list[PreparedDocument], path: Path) -> None:
     path.write_text(content, encoding="utf-8")
 
 
+def _write_language_splits(
+    documents: list[PreparedDocument], output_dir: Path, split_name: str
+) -> None:
+    for language in sorted(SUPPORTED_LANGUAGES):
+        selected = [document for document in documents if document.language == language]
+        if not selected:
+            raise ValueError(f"No {language} documents found in {split_name} split.")
+        _write_split(selected, output_dir / f"{split_name}-{language}.txt")
+
+
 def prepare_dataset(
     manifest_path: str | Path,
     output_dir: str | Path,
@@ -139,6 +149,8 @@ def prepare_dataset(
     destination = Path(output_dir)
     _write_split(train_docs, destination / "train.txt")
     _write_split(validation_docs, destination / "validation.txt")
+    _write_language_splits(train_docs, destination, "train")
+    _write_language_splits(validation_docs, destination, "validation")
 
     def describe(items: list[PreparedDocument]) -> dict[str, Any]:
         return {
