@@ -58,10 +58,12 @@ def _has_review_evidence(row: dict) -> bool:
     if not isinstance(reviewed_at, str) or not reviewed_at.strip():
         return False
     try:
-        datetime.fromisoformat(reviewed_at.strip().replace("Z", "+00:00"))
+        parsed = datetime.fromisoformat(reviewed_at.strip().replace("Z", "+00:00"))
     except ValueError:
         return False
-    return True
+    # Require an unambiguous full timestamp; date-only and timezone-naive
+    # values are not sufficient review evidence for a reproducible audit.
+    return parsed.tzinfo is not None and parsed.utcoffset() is not None
 
 
 def audit_dataset(
