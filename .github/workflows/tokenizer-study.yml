@@ -1,0 +1,53 @@
+name: YUKK AI tokenizer study
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "data/manifest.json"
+      - "data/raw/**"
+      - "yukk_ai/dataset.py"
+      - "yukk_ai/tokenizer.py"
+      - "yukk_ai/tokenizer_comparison.py"
+      - "scripts/prepare_dataset.py"
+      - "scripts/compare_tokenizers.py"
+      - ".github/workflows/tokenizer-study.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Prepare source-isolated bilingual corpus
+        run: |
+          python scripts/prepare_dataset.py \
+            --manifest data/manifest.json \
+            --output-dir data/processed \
+            --validation-ratio 0.1 \
+            --seed 42
+      - name: Compare production codepoint and experimental BPE tokenizers
+        run: |
+          python scripts/compare_tokenizers.py \
+            --train-text data/processed/train.txt \
+            --evaluation-text data/processed/validation.txt \
+            --evaluation-khmer data/processed/validation-khmer.txt \
+            --evaluation-english data/processed/validation-english.txt \
+            --bpe-vocab-size 512 \
+            --report reports/tokenizer_comparison.json
+      - name: Upload reproducible study reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: yukk-ai-tokenizer-study
+          path: |
+            data/processed/dataset_report.json
+            reports/tokenizer_comparison.json
+          if-no-files-found: error
