@@ -4,10 +4,11 @@
 
 YUKK AI is an in-development, locally owned research project for Khmer and English. It contains a custom decoder-only Transformer, a Unicode code-point tokenizer with an explicit end-of-response token, pretraining and response-only fine-tuning scripts, a retrieval preview, and a small web interface.
 
-## Actual model status (13 December 2026)
+## Actual model status (15 December 2026)
 
 - Architecture: decoder-only Transformer, 4 layers, 4 attention heads, 128-dimensional embeddings, 256-code-point context in the latest run.
 - Tokenizer: production pipeline remains on corpus-fitted Unicode code-point tokenizer v3, which normalizes input to Unicode NFC; legacy v1/v2 checkpoints preserve their original encoding behavior. The EOS-enabled format uses a dedicated EOS token. An isolated experimental `unicode_bpe_v1` implementation and held-out comparison utility have been added, but BPE is not wired into pretraining, SFT, checkpoint loading, or generation. It must pass independent coverage, compatibility, and quality evaluation before adoption.
+- Initial tokenizer study (8 source documents): the source-group-isolated split held out the entire v2 source group and fitted vocabularies only on v1 training text. On 5,472 held-out characters, BPE used 2,711 tokens versus 5,472 code-point tokens (50.46% fewer overall); reductions were 48.94% on Khmer and 51.52% on English. Both tokenizers encountered the same 8 unseen code points (4 per language), so neither achieved exact round-trip on this holdout. This is a small tokenizer-compression result only, not evidence of better generation or language quality. Keep code-point v3 in production pending larger independent evaluation.
 - Latest EOS-enabled training run: GitHub Actions run [49068927424](https://github.com/yukktyler/yukk-ai/actions/runs/49068927424) completed successfully with 1,000 pretraining steps and 500 response-only SFT steps.
 - Checkpoints: best.pt, latest.pt, yukk_sft.pt, and yukk_sft_best.pt were uploaded as the yukk-ai-model-checkpoints artifact. The artifact has 30-day retention and is not committed to Git history.
 - Data: 56 instruction examples (28 English, 28 Khmer), 8 short source documents, and a separate 28-case benchmark (14 per language).
