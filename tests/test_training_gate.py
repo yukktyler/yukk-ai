@@ -64,3 +64,21 @@ def test_training_gate_passes_when_reviewed_data_is_independent(tmp_path):
     _, overlap_report, blockers = verify_training_readiness(instructions_path, benchmark_path)
     assert overlap_report["candidate_pair_count"] == 0
     assert blockers == []
+
+
+def test_training_gate_blocks_pending_benchmark_review(tmp_path):
+    instructions_path = tmp_path / "instructions.jsonl"
+    benchmark_path = tmp_path / "benchmark.jsonl"
+    instructions, benchmark = reviewed_fixture()
+    benchmark[0]["review_status"] = "pending"
+    write_jsonl(instructions_path, instructions)
+    write_jsonl(benchmark_path, benchmark)
+
+    data_report, overlap_report, blockers = verify_training_readiness(
+        instructions_path, benchmark_path
+    )
+
+    assert data_report["training_ready"] is True
+    assert data_report["benchmark_ready"] is False
+    assert overlap_report["candidate_pair_count"] == 0
+    assert any("Benchmark examples" in item for item in blockers)
