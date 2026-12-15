@@ -26,7 +26,7 @@ The seed text is original project-generated material, not scraped third-party te
 - `raw/khmer/`: original Khmer UTF-8 text files.
 - `raw/english/`: original English UTF-8 text files.
 - `manifest.example.json`: provenance template for future sources.
-- `processed/`: generated train/validation corpora and provenance report.
+- `processed/`: generated combined `train.txt` / `validation.txt`, language-specific `train-khmer.txt`, `train-english.txt`, `validation-khmer.txt`, `validation-english.txt`, and the provenance report.
 
 Every future source must declare its language, exact license or permission basis, source, and `permission_confirmed: true` only after a human verifies model-training permission. The pipeline checks declared metadata and file handling; it cannot independently verify legal claims or factual quality. Do not use private chats, personal data, credentials, or copyrighted material without appropriate permission.
 
@@ -74,3 +74,19 @@ python evaluate_benchmark.py \
 The benchmark is an exact-match regression check. The 28 starter cases remain a small regression set, not a broad capability evaluation. Independently review the expected answers and expand coverage before comparing releases.
 
 Never train on private conversations or personal data without explicit informed consent and a clear data-governance plan.
+
+## Compare tokenizers on held-out language splits
+
+After preparing the dataset, compare the production code-point tokenizer with the experimental BPE tokenizer. Both vocabularies are fitted only on the combined training split; the language-specific validation files are used only for evaluation.
+
+```bash
+python scripts/compare_tokenizers.py \
+  --train-text data/processed/train.txt \
+  --evaluation-text data/processed/validation.txt \
+  --evaluation-khmer data/processed/validation-khmer.txt \
+  --evaluation-english data/processed/validation-english.txt \
+  --bpe-vocab-size 512 \
+  --report reports/tokenizer_comparison.json
+```
+
+Token compression is a tokenizer-efficiency diagnostic, not proof of better Khmer or English generation quality. Do not replace the production tokenizer based on token counts alone.
