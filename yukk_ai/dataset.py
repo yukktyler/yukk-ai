@@ -98,50 +98,82 @@ def load_documents(manifest_path: str | Path) -> list[PreparedDocument]:
 def split_documents(
     documents: list[PreparedDocument], validation_ratio: float = 0.1, seed: int = 42
 ) -> tuple[list[PreparedDocument], list[PreparedDocument]]:
-    """Split by source group so related documents cannot leak across train/validation."""
+    """Split globally by source group while keeping both languages in both splits."""
     if not 0.05 <= validation_ratio <= 0.4:
         raise ValueError("validation_ratio must be between 0.05 and 0.4.")
-    train: list[PreparedDocument] = []
-    validation: list[PreparedDocument] = []
+    if not documents:
+        raise ValueError("Cannot split an empty document list.")
+
+    language_bits = {"khmer": 1, "english": 2}
+    groups_by_source: dict[str, list[PreparedDocument]] = {}
+    for document in documents:
+        if document.language not in language_bits:
+            raise ValueError(f"Unsupported document language: {document.language}")
+        source_key = document.source.strip()
+        if not source_key:
+            raise ValueError(f"Every {document.language} document needs a non-empty source group.")
+        groups_by_source.setdefault(source_key, []).append(document)
+
+    groups = list(groups_by_source.values())
+    if len(groups) < 2:
+        raise ValueError(
+            f"Need at least 2 distinct global source groups for a leakage-safe split; found {len(groups)}."
+        )
+    all_languages = {document.language for document in documents}
+    if all_languages != set(language_bits):
+        missing = sorted(set(language_bits) - all_languages)
+        raise ValueError(f"Both Khmer and English documents are required; missing: {', '.join(missing)}.")
+
     rng = random.Random(seed)
+    rng.shuffle(groups)
+    group_masks = [
+        sum(language_bits[language] for language in {doc.language for doc in group})
+        for group in groups
+    ]
+    target_count = max(1, round(len(documents) * validation_ratio))
 
-    for language in sorted(SUPPORTED_LANGUAGES):
-        language_docs = [doc for doc in documents if doc.language == language]
-        groups_by_source: dict[str, list[PreparedDocument]] = {}
-        for document in language_docs:
-            source_key = document.source.strip()
-            if not source_key:
-                raise ValueError(f"Every {language} document needs a non-empty source group.")
-            groups_by_source.setdefault(source_key, []).append(document)
-        groups = list(groups_by_source.values())
-        if len(groups) < 2:
-            raise ValueError(
-                f"Need at least 2 distinct {language} source groups for a leakage-safe split; "
-                f"found {len(groups)}."
-            )
-        rng.shuffle(groups)
+    # State maps (document count, language bitmask) to one deterministic source subset.
+    reachable: dict[tuple[int, int], tuple[int, ...]] = {(0, 0): ()}
+    for group_index, group in enumerate(groups):
+        mask = group_masks[group_index]
+        for (count, language_mask), selected in list(reachable.items()):
+            state = (count + len(group), language_mask | mask)
+            if state not in reachable:
+                reachable[state] = selected + (group_index,)
 
-        # Dynamic programming chooses the source-group subset closest to the requested
-        # document ratio while guaranteeing at least one source group in each split.
-        target_count = max(1, round(len(language_docs) * validation_ratio))
-        reachable: dict[int, tuple[int, ...]] = {0: ()}
-        for group_index, group in enumerate(groups):
-            for count, selected in list(reachable.items()):
-                new_count = count + len(group)
-                if new_count not in reachable:
-                    reachable[new_count] = selected + (group_index,)
-        candidates = [
-            count for count in reachable
-            if 0 < count < len(language_docs)
-        ]
-        validation_count = min(candidates, key=lambda count: (abs(count - target_count), count))
-        validation_indices = set(reachable[validation_count])
-        for group_index, group in enumerate(groups):
-            if group_index in validation_indices:
-                validation.extend(group)
-            else:
-                train.extend(group)
+    candidates = []
+    for (count, validation_mask), selected in reachable.items():
+        if not selected or count >= len(documents) or validation_mask != 3:
+            continue
+        train_mask = 0
+        selected_set = set(selected)
+        for index, mask in enumerate(group_masks):
+            if index not in selected_set:
+                train_mask |= mask
+        if train_mask == 3:
+            candidates.append((count, selected))
+    if not candidates:
+        raise ValueError(
+            "Cannot create source-isolated train and validation splits with both Khmer and English; "
+            "add more independent source groups covering both languages."
+        )
 
+    validation_count, selected_groups = min(
+        candidates, key=lambda item: (abs(item[0] - target_count), item[0])
+    )
+    validation_indices = set(selected_groups)
+    train = [
+        document
+        for index, group in enumerate(groups)
+        if index not in validation_indices
+        for document in group
+    ]
+    validation = [
+        document
+        for index, group in enumerate(groups)
+        if index in validation_indices
+        for document in group
+    ]
     rng.shuffle(train)
     rng.shuffle(validation)
     return train, validation
