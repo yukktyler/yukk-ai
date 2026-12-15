@@ -98,6 +98,7 @@ def load_documents(manifest_path: str | Path) -> list[PreparedDocument]:
 def split_documents(
     documents: list[PreparedDocument], validation_ratio: float = 0.1, seed: int = 42
 ) -> tuple[list[PreparedDocument], list[PreparedDocument]]:
+    """Split by source group so related documents cannot leak across train/validation."""
     if not 0.05 <= validation_ratio <= 0.4:
         raise ValueError("validation_ratio must be between 0.05 and 0.4.")
     train: list[PreparedDocument] = []
@@ -105,17 +106,41 @@ def split_documents(
     rng = random.Random(seed)
 
     for language in sorted(SUPPORTED_LANGUAGES):
-        group = [doc for doc in documents if doc.language == language]
-        if len(group) < 2:
+        language_docs = [doc for doc in documents if doc.language == language]
+        groups_by_source: dict[str, list[PreparedDocument]] = {}
+        for document in language_docs:
+            source_key = document.source.strip()
+            if not source_key:
+                raise ValueError(f"Every {language} document needs a non-empty source group.")
+            groups_by_source.setdefault(source_key, []).append(document)
+        groups = list(groups_by_source.values())
+        if len(groups) < 2:
             raise ValueError(
-                f"Need at least 2 distinct {language} documents for a document-level split; "
-                f"found {len(group)}."
+                f"Need at least 2 distinct {language} source groups for a leakage-safe split; "
+                f"found {len(groups)}."
             )
-        rng.shuffle(group)
-        validation_count = max(1, round(len(group) * validation_ratio))
-        validation_count = min(validation_count, len(group) - 1)
-        validation.extend(group[:validation_count])
-        train.extend(group[validation_count:])
+        rng.shuffle(groups)
+
+        # Dynamic programming chooses the source-group subset closest to the requested
+        # document ratio while guaranteeing at least one source group in each split.
+        target_count = max(1, round(len(language_docs) * validation_ratio))
+        reachable: dict[int, tuple[int, ...]] = {0: ()}
+        for group_index, group in enumerate(groups):
+            for count, selected in list(reachable.items()):
+                new_count = count + len(group)
+                if new_count not in reachable:
+                    reachable[new_count] = selected + (group_index,)
+        candidates = [
+            count for count in reachable
+            if 0 < count < len(language_docs)
+        ]
+        validation_count = min(candidates, key=lambda count: (abs(count - target_count), count))
+        validation_indices = set(reachable[validation_count])
+        for group_index, group in enumerate(groups):
+            if group_index in validation_indices:
+                validation.extend(group)
+            else:
+                train.extend(group)
 
     rng.shuffle(train)
     rng.shuffle(validation)
