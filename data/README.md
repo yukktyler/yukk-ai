@@ -38,7 +38,7 @@ python scripts/validate_corpus.py --data data/processed/train.txt
 python scripts/validate_corpus.py --data data/processed/validation.txt
 ```
 
-The split is document-level and preserves both languages in train and validation sets. With the current eight documents, each language has three training documents and one validation document. This is still a tiny smoke-test dataset, not a statistically robust corpus.
+The split is source-group-level: documents sharing the same declared source stay together, and both languages are preserved in train and validation. The current manifest has two source groups per language, so one group per language must be held out; this produces two training documents and two validation documents per language (50% validation), even though the requested default ratio is 10%. The split report records the actual counts. This is still a tiny smoke-test dataset, not a statistically robust corpus.
 
 ## Prepare bilingual instruction / response data
 
