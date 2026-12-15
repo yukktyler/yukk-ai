@@ -40,6 +40,15 @@ def test_prepare_dataset_splits_documents_by_language(tmp_path):
     val = (root / "data/processed/validation.txt").read_text(encoding="utf-8")
     assert not any(line and line in val for line in train.splitlines())
 
+    train_khmer = (root / "data/processed/train-khmer.txt").read_text(encoding="utf-8")
+    train_english = (root / "data/processed/train-english.txt").read_text(encoding="utf-8")
+    val_khmer = (root / "data/processed/validation-khmer.txt").read_text(encoding="utf-8")
+    val_english = (root / "data/processed/validation-english.txt").read_text(encoding="utf-8")
+    assert "ខ្មែរ" in train_khmer and "English" not in train_khmer
+    assert "English" in train_english and "ខ្មែរ" not in train_english
+    assert "ខ្មែរ" in val_khmer and "English" not in val_khmer
+    assert "English" in val_english and "ខ្មែរ" not in val_english
+
 
 def test_permission_must_be_explicitly_confirmed(tmp_path):
     relative = "data/raw/english/a.txt"
