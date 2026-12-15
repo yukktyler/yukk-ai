@@ -44,9 +44,12 @@ After actual human review, add:
 Benchmark records retain:
 - id, language, prompt, expected, category
 
-After independent verification, add the same review fields. The audit currently
-uses only review_status=approved as a readiness gate; it does not validate
-reviewer identity, date, or the truth of the review declaration.
+After independent verification, add the same review fields. Readiness requires
+review_status=approved, a non-empty reviewer field, and a full ISO-8601
+reviewed_at timestamp that includes a timezone (for example,
+2026-12-13T03:39:54.401Z). Date-only and timezone-naive values do not pass.
+These fields remain declarations: the audit cannot authenticate reviewer identity
+or prove that the review was genuinely performed.
 
 ## Run the audit
 
