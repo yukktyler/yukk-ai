@@ -141,5 +141,20 @@ def test_split_rejects_only_one_source_group_per_language():
         PreparedDocument("en1", "english", "English 1", "3", "English source A", "CC0"),
         PreparedDocument("en2", "english", "English 2", "4", "English source B", "CC0"),
     ]
-    with pytest.raises(ValueError, match="2 distinct khmer source groups"):
+    with pytest.raises(ValueError, match="Cannot create source-isolated"):
         split_documents(docs)
+
+
+def test_same_cross_language_source_never_crosses_splits():
+    from yukk_ai.dataset import PreparedDocument
+
+    docs = []
+    for source in ("shared source v1", "shared source v2"):
+        docs.extend([
+            PreparedDocument(f"{source}-kh", "khmer", "សួស្តី", f"{source}-kh", source, "CC0"),
+            PreparedDocument(f"{source}-en", "english", "Hello", f"{source}-en", source, "CC0"),
+        ])
+    train, validation = split_documents(docs, validation_ratio=0.25, seed=5)
+    assert {doc.source for doc in train}.isdisjoint({doc.source for doc in validation})
+    assert {doc.language for doc in train} == {"khmer", "english"}
+    assert {doc.language for doc in validation} == {"khmer", "english"}
