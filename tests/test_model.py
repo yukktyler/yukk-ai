@@ -301,7 +301,7 @@ def test_tokenizer_comparison_reports_khmer_and_english_separately():
     by_language = report["evaluation"]["by_language"]
     assert set(by_language) == {"english", "khmer"}
     for language in ("english", "khmer"):
-        assert "unknown_rate" in by_language[language]["unicode_bpe_v1"]
+        assert "unknown_character_rate" in by_language[language]["unicode_bpe_v1"]
         assert "bpe_token_count_reduction_vs_codepoint" in by_language[language]
     assert "evaluation" in report["limitations"][3]
 
