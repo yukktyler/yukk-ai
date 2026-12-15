@@ -33,7 +33,7 @@ def test_prepare_dataset_splits_documents_by_language(tmp_path):
             })
     manifest = make_manifest(root, docs)
     report = prepare_dataset(manifest, root / "data/processed", seed=7)
-    assert report["split_method"] == "document_level"
+    assert report["split_method"] == "source_group_document_level"
     assert report["train"]["by_language"] == {"english": 1, "khmer": 1}
     assert report["validation"]["by_language"] == {"english": 1, "khmer": 1}
     train = (root / "data/processed/train.txt").read_text(encoding="utf-8")
