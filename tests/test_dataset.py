@@ -83,8 +83,8 @@ def test_duplicate_documents_are_removed(tmp_path):
 def test_split_requires_both_languages(tmp_path):
     from yukk_ai.dataset import PreparedDocument
     docs = [
-        PreparedDocument("a", "english", "a", "1", "source", "CC0"),
-        PreparedDocument("b", "english", "b", "2", "source", "CC0"),
+        PreparedDocument("a", "english", "a", "1", "english source A", "CC0"),
+        PreparedDocument("b", "english", "b", "2", "english source B", "CC0"),
     ]
     with pytest.raises(ValueError, match="khmer"):
         split_documents(docs)
