@@ -180,6 +180,7 @@ def prepare_dataset(
     def describe(items: list[PreparedDocument]) -> dict[str, Any]:
         return {
             "documents": len(items),
+            "source_groups": len({item.source for item in items}),
             "utf8_bytes": sum(len(item.text.encode("utf-8")) for item in items),
             "by_language": {
                 language: sum(item.language == language for item in items)
@@ -200,7 +201,7 @@ def prepare_dataset(
     report = {
         "seed": seed,
         "validation_ratio": validation_ratio,
-        "split_method": "document_level",
+        "split_method": "source_group_document_level",
         "train": describe(train_docs),
         "validation": describe(validation_docs),
         "warning": (
