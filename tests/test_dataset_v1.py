@@ -17,8 +17,12 @@ def test_committed_v1_corpus_is_bilingual_and_splittable(tmp_path):
     assert {item.language for item in validation} == {"khmer", "english"}
     assert all(len(item.text.encode("utf-8")) > 260 for item in documents)
     report = prepare_dataset(manifest, tmp_path / "processed", seed=42)
-    assert report["train"]["documents"] == 6
-    assert report["validation"]["documents"] == 2
+    assert report["train"]["documents"] == 4
+    assert report["validation"]["documents"] == 4
+    assert report["train"]["source_groups"] == 1
+    assert report["validation"]["source_groups"] == 1
+    assert report["train"]["by_language"] == {"english": 2, "khmer": 2}
+    assert report["validation"]["by_language"] == {"english": 2, "khmer": 2}
     assert (tmp_path / "processed" / "dataset_report.json").is_file()
 
 
