@@ -28,7 +28,7 @@ def test_prepare_dataset_splits_documents_by_language(tmp_path):
                 "path": relative,
                 "language": language,
                 "license": "CC0-1.0",
-                "source": "original test fixture",
+                "source": f"original test fixture {index}",
                 "permission_confirmed": True,
             })
     manifest = make_manifest(root, docs)
@@ -107,3 +107,39 @@ def test_manifest_rejects_non_string_language_and_placeholder_metadata(tmp_path)
     with pytest.raises(ValueError, match="non-placeholder"):
         load_documents(manifest)
 
+
+
+def test_split_keeps_each_source_group_entirely_in_one_split():
+    from yukk_ai.dataset import PreparedDocument
+
+    docs = []
+    for language in ("khmer", "english"):
+        for source_index in range(2):
+            for document_index in range(2):
+                docs.append(PreparedDocument(
+                    path=f"{language}/{source_index}/{document_index}.txt",
+                    language=language,
+                    text=f"{language} source {source_index} document {document_index}",
+                    sha256=f"{language}-{source_index}-{document_index}",
+                    source=f"{language} source group {source_index}",
+                    license="CC0-1.0",
+                ))
+    train, validation = split_documents(docs, validation_ratio=0.25, seed=11)
+    train_sources = {doc.source for doc in train}
+    validation_sources = {doc.source for doc in validation}
+    assert train_sources.isdisjoint(validation_sources)
+    assert {doc.language for doc in train} == {"khmer", "english"}
+    assert {doc.language for doc in validation} == {"khmer", "english"}
+
+
+def test_split_rejects_only_one_source_group_per_language():
+    from yukk_ai.dataset import PreparedDocument
+
+    docs = [
+        PreparedDocument("kh1", "khmer", "ខ្មែរ១", "1", "same khmer source", "CC0"),
+        PreparedDocument("kh2", "khmer", "ខ្មែរ២", "2", "same khmer source", "CC0"),
+        PreparedDocument("en1", "english", "English 1", "3", "English source A", "CC0"),
+        PreparedDocument("en2", "english", "English 2", "4", "English source B", "CC0"),
+    ]
+    with pytest.raises(ValueError, match="2 distinct khmer source groups"):
+        split_documents(docs)
