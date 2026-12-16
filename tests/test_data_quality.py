@@ -47,6 +47,13 @@ def test_audit_reports_bilingual_counts_and_review_gates(tmp_path):
     report = audit_dataset(instructions, benchmark_file, 2, 1, 1)
     assert report["instruction_by_language"] == {"english": 2, "khmer": 2}
     assert report["instruction_by_category"] == {"conversation": 4}
+    assert report["instruction_by_language_and_category"] == {
+        "english": {"conversation": 2},
+        "khmer": {"conversation": 2},
+    }
+    assert report["instruction_category_coverage_by_language"] == {
+        "english": 1, "khmer": 1
+    }
     assert report["benchmark_by_language"] == {"english": 1, "khmer": 1}
     assert report["training_ready"] is False
     assert report["benchmark_ready"] is False
@@ -162,3 +169,36 @@ def test_approved_rows_reject_date_only_and_timezone_naive_review_times(tmp_path
     assert report["benchmark_ready"] is False
     assert report["instruction_approved_missing_review_evidence"] == 1
     assert report["benchmark_approved_missing_review_evidence"] == 1
+
+
+def test_category_report_keeps_language_distributions_separate(tmp_path):
+    instructions = tmp_path / "instructions.jsonl"
+    benchmark_file = tmp_path / "benchmark.jsonl"
+    write_jsonl(instructions, [
+        instruction("kh1", "khmer", "សួស្តី", "ជំរាបសួរ"),
+        instruction("kh2", "khmer", "២+២", "៤"),
+        instruction("en1", "english", "Hello", "Hi"),
+        instruction("en2", "english", "2+2", "4"),
+    ])
+    rows = [
+        benchmark("b1", "khmer", "សំណួរ ១", "ចម្លើយ ១", "math"),
+        benchmark("b2", "english", "Question 2", "Answer 2", "math"),
+    ]
+    write_jsonl(benchmark_file, rows)
+    data = [
+        instruction("kh1", "khmer", "សួស្តី", "ជំរាបសួរ"),
+        instruction("kh2", "khmer", "២+២", "៤"),
+        instruction("en1", "english", "Hello", "Hi"),
+        instruction("en2", "english", "2+2", "4"),
+    ]
+    for row in data:
+        row["category"] = "conversation" if row["language"] == "khmer" and row["id"] == "kh1" or row["language"] == "english" and row["id"] == "en1" else "math_reasoning"
+    write_jsonl(instructions, data)
+    report = audit_dataset(instructions, benchmark_file, 2, 1, 1)
+    assert report["instruction_by_language_and_category"] == {
+        "english": {"conversation": 1, "math_reasoning": 1},
+        "khmer": {"conversation": 1, "math_reasoning": 1},
+    }
+    assert report["instruction_category_coverage_by_language"] == {
+        "english": 2, "khmer": 2
+    }
