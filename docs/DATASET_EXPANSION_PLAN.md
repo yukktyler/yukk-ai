@@ -51,7 +51,7 @@ Targets are collection goals, not permission to auto-generate and approve data. 
 2. Run structural checks and duplicate/near-duplicate review before human review.
 3. Review Khmer and English quality separately; send translations to a second reviewer where possible.
 4. Export reviewed JSONL from the Review Desk; retain `pending` for unresolved items.
-5. Run `python scripts/audit_dataset.py`, `python scripts/verify_training_gate.py`, and the benchmark-leakage audit. `prepare_instructions()` independently fails closed unless every row is approved and has a non-empty reviewer plus a valid ISO-8601 `reviewed_at` timestamp.
+5. Run `python scripts/audit_dataset.py`, `python scripts/verify_training_gate.py`, and the benchmark-leakage audit. `prepare_instructions()` independently fails closed unless every row is approved and has a non-empty reviewer plus a full timezone-aware ISO-8601 `reviewed_at` timestamp (for example, `2026-12-13T03:39:54.401Z`). Date-only and timezone-naive values are rejected.
 6. Inspect the generated reports. Do not train unless both readiness gates pass and the frozen benchmark remains independent.
 7. Train a candidate, compare validation loss and per-language/category benchmark results, and keep the prior checkpoint until the candidate demonstrates a reproducible improvement.
 
