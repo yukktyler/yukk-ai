@@ -110,7 +110,7 @@ def split_documents(
     for document in documents:
         if document.language not in language_bits:
             raise ValueError(f"Unsupported document language: {document.language}")
-        source_key = re.sub(r"\\s+", " ", document.source).strip().casefold()
+        source_key = re.sub(r"\s+, " ", document.source).strip().casefold()
         if not source_key:
             raise ValueError(f"Every {document.language} document needs a non-empty source group.")
         groups_by_source.setdefault(source_key, []).append(document)
