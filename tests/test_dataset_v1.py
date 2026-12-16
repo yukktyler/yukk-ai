@@ -19,6 +19,9 @@ def test_committed_v1_corpus_is_bilingual_and_splittable(tmp_path):
     report = prepare_dataset(manifest, tmp_path / "processed", seed=42)
     assert report["train"]["documents"] == 4
     assert report["validation"]["documents"] == 4
+    assert report["split_method"] == "global_source_group"
+    assert report["source_group_overlap_count"] == 0
+    assert report["actual_validation_ratio"] == 0.5
     assert report["train"]["source_groups"] == 1
     assert report["validation"]["source_groups"] == 1
     assert report["train"]["by_language"] == {"english": 2, "khmer": 2}
