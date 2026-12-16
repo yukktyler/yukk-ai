@@ -53,7 +53,7 @@ footer{color:var(--muted);font-size:11px;margin-top:22px;line-height:1.6}.error{
 const BASE="data/";
 const $=id=>document.getElementById(id);
 const langs=["khmer","english"];
-const validDate=value=>{if(typeof value!=="string"||!value.trim())return false;return !Number.isNaN(Date.parse(value));};
+const validDate=value=>{if(typeof value!=="string"||!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$/i.test(value.trim()))return false;return !Number.isNaN(Date.parse(value));};
 async function jsonl(path,optional=false){
  const response=await fetch(path,{cache:"no-store"});
  if(optional&&response.status===404)return [];
@@ -85,6 +85,8 @@ function render(instructions,benchmark,drafts){
  const approvedBench=benchmark.filter(x=>x.review_status==="approved").length;
  const pendingBench=bench-approvedBench;
  const missingReview=approvedInst.filter(x=>!String(x.reviewer??"").trim()||!validDate(x.reviewed_at)).length;
+ const approvedBenchRows=benchmark.filter(x=>x.review_status==="approved");
+ const missingBenchmarkReview=approvedBenchRows.filter(x=>!String(x.reviewer??"").trim()||!validDate(x.reviewed_at)).length;
  const missingFields=instructions.filter(x=>!String(x.id??"").trim()||!String(x.instruction??"").trim()||!String(x.response??"").trim()||!String(x.source??"").trim()||!String(x.license??"").trim()||x.permission_confirmed!==true||!String(x.category??"").trim()).length;
  const permissionMissing=instructions.filter(x=>x.permission_confirmed!==true).length;
  const sourceCount=new Set(instructions.map(x=>String(x.source??"").trim()).filter(Boolean)).size;
@@ -105,7 +107,7 @@ function render(instructions,benchmark,drafts){
  $("provenanceStats").innerHTML='<div class="langrow"><div class="langname">Sources</div><div class="langcell"><b>'+sourceCount+'</b><span>Distinct source labels</span></div><div class="langcell"><b>'+pct(total-missingFields,total)+'%</b><span>Required fields present</span></div></div><div class="langrow"><div class="langname">Permission</div><div class="langcell"><b>'+(total-permissionMissing)+'</b><span>Declared confirmed</span></div><div class="langcell"><b>'+missingReview+'</b><span>Missing reviewer evidence</span></div></div>';
  const minLang=langs.every(l=>(instLang[l]||0)>=20);
  const trainReady=minLang&&pendingInst===0&&missingReview===0&&missingFields===0&&instDuplicates===0;
- const benchmarkReady=langs.every(l=>(benchLang[l]||0)>=10)&&Object.keys(benchCategory).length>=4&&pendingBench===0&&duplicateIds(benchmark)===0;
+ const benchmarkReady=langs.every(l=>(benchLang[l]||0)>=10)&&Object.keys(benchCategory).length>=4&&pendingBench===0&&missingBenchmarkReview===0&&duplicateIds(benchmark)===0;
  const checks=[
  ["Instruction language coverage",langs.map(l=>l+": "+(instLang[l]||0)+"/20 minimum").join(" · "),minLang],
  ["Instruction review status",approvedInst.length+"/"+total+" declared approved",pendingInst===0],
@@ -113,7 +115,8 @@ function render(instructions,benchmark,drafts){
  ["Required provenance fields",missingFields+" instruction rows incomplete",missingFields===0],
  ["Duplicate record IDs",instDuplicates+" instruction · "+benchDuplicates+" benchmark",instDuplicates===0&&benchDuplicates===0],
  ["Benchmark language & category coverage",langs.map(l=>l+": "+(benchLang[l]||0)+"/10").join(" · ")+" · "+Object.keys(benchCategory).length+"/4 categories",langs.every(l=>(benchLang[l]||0)>=10)&&Object.keys(benchCategory).length>=4],
- ["Benchmark human review",approvedBench+"/"+bench+" declared approved",pendingBench===0]
+ ["Benchmark human review",approvedBench+"/"+bench+" declared approved",pendingBench===0],
+ ["Benchmark review evidence",missingBenchmarkReview+" approved benchmark rows missing reviewer/date",missingBenchmarkReview===0]
  ];
  $("checks").innerHTML=checks.map(x=>checkRow(x[0],x[1],x[2],x[0]==="Benchmark human review"&&pendingBench>0)).join("");
  const allReady=trainReady&&benchmarkReady;
