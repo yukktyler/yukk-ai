@@ -79,6 +79,10 @@ def audit_dataset(
     instruction_counts = Counter(row["language"] for row in instructions)
     benchmark_counts = Counter(row["language"] for row in benchmark)
     instruction_category_counts = Counter(row["category"] for row in instructions)
+    instruction_language_category_counts = {
+        language: Counter(row["category"] for row in instructions if row["language"] == language)
+        for language in ("english", "khmer")
+    }
     category_counts = Counter(row["category"] for row in benchmark)
     warnings = []
 
@@ -153,6 +157,14 @@ def audit_dataset(
         "instruction_examples": len(instructions),
         "instruction_by_language": {key: instruction_counts[key] for key in ("english", "khmer")},
         "instruction_by_category": dict(sorted(instruction_category_counts.items())),
+        "instruction_by_language_and_category": {
+            language: dict(sorted(counts.items()))
+            for language, counts in instruction_language_category_counts.items()
+        },
+        "instruction_category_coverage_by_language": {
+            language: len(counts)
+            for language, counts in instruction_language_category_counts.items()
+        },
         "benchmark_cases": len(benchmark),
         "benchmark_by_language": {key: benchmark_counts[key] for key in ("english", "khmer")},
         "benchmark_by_category": dict(sorted(category_counts.items())),
