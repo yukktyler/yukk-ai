@@ -96,6 +96,10 @@ def load_documents(manifest_path: str | Path) -> list[PreparedDocument]:
     return documents
 
 
+def _source_group_key(source: str) -> str:
+    return re.sub(r"\s+", " ", source).strip().casefold()
+
+
 def split_documents(
     documents: list[PreparedDocument], validation_ratio: float = 0.1, seed: int = 42
 ) -> tuple[list[PreparedDocument], list[PreparedDocument]]:
@@ -110,7 +114,7 @@ def split_documents(
     for document in documents:
         if document.language not in language_bits:
             raise ValueError(f"Unsupported document language: {document.language}")
-        source_key = re.sub(r"\s+", " ", document.source).strip().casefold()
+        source_key = _source_group_key(document.source)
         if not source_key:
             raise ValueError(f"Every {document.language} document needs a non-empty source group.")
         groups_by_source.setdefault(source_key, []).append(document)
@@ -213,7 +217,7 @@ def prepare_dataset(
     def describe(items: list[PreparedDocument]) -> dict[str, Any]:
         return {
             "documents": len(items),
-            "source_groups": len({item.source for item in items}),
+            "source_groups": len({_source_group_key(item.source) for item in items}),
             "utf8_bytes": sum(len(item.text.encode("utf-8")) for item in items),
             "by_language": {
                 language: sum(item.language == language for item in items)
@@ -237,8 +241,8 @@ def prepare_dataset(
         "actual_validation_ratio": len(validation_docs) / len(documents),
         "split_method": "global_source_group",
         "source_group_overlap_count": len(
-            {item.source.strip().casefold() for item in train_docs}
-            & {item.source.strip().casefold() for item in validation_docs}
+            {_source_group_key(item.source) for item in train_docs}
+            & {_source_group_key(item.source) for item in validation_docs}
         ),
         "train": describe(train_docs),
         "validation": describe(validation_docs),
