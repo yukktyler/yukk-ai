@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 import random
+import re
 from typing import Any
 
 
@@ -109,7 +110,7 @@ def split_documents(
     for document in documents:
         if document.language not in language_bits:
             raise ValueError(f"Unsupported document language: {document.language}")
-        source_key = document.source.strip()
+        source_key = re.sub(r"\\s+", " ", document.source).strip().casefold()
         if not source_key:
             raise ValueError(f"Every {document.language} document needs a non-empty source group.")
         groups_by_source.setdefault(source_key, []).append(document)
@@ -232,8 +233,13 @@ def prepare_dataset(
 
     report = {
         "seed": seed,
-        "validation_ratio": validation_ratio,
-        "split_method": "source_group_document_level",
+        "requested_validation_ratio": validation_ratio,
+        "actual_validation_ratio": len(validation_docs) / len(documents),
+        "split_method": "global_source_group",
+        "source_group_overlap_count": len(
+            {item.source.strip().casefold() for item in train_docs}
+            & {item.source.strip().casefold() for item in validation_docs}
+        ),
         "train": describe(train_docs),
         "validation": describe(validation_docs),
         "warning": (
