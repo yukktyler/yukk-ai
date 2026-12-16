@@ -89,14 +89,14 @@ function render(instructions,benchmark,drafts){
  const missingBenchmarkReview=approvedBenchRows.filter(x=>!String(x.reviewer??"").trim()||!validDate(x.reviewed_at)).length;
  const missingFields=instructions.filter(x=>!String(x.id??"").trim()||!String(x.instruction??"").trim()||!String(x.response??"").trim()||!String(x.source??"").trim()||!String(x.license??"").trim()||x.permission_confirmed!==true||!String(x.category??"").trim()).length;
  const permissionMissing=instructions.filter(x=>x.permission_confirmed!==true).length;
- const sourceCount=new Set(instructions.map(x=>String(x.source??"").trim()).filter(Boolean)).size;
+ const sourceCount=new Set(instructions.map(x=>String(x.source??"").replace(/\\s+/g," ").trim().toLocaleLowerCase()).filter(Boolean)).size;
  const duplicateIds=rows=>{const ids=rows.map(x=>String(x.id??""));return ids.length-new Set(ids).size};
  const instDuplicates=duplicateIds(instructions),benchDuplicates=duplicateIds(benchmark);
  $("instructionTotal").textContent=total;$("instructionHint").textContent=(instLang.khmer||0)+" Khmer · "+(instLang.english||0)+" English";
  $("benchmarkTotal").textContent=bench;$("benchmarkHint").textContent=(benchLang.khmer||0)+" Khmer · "+(benchLang.english||0)+" English";
  $("draftTotal").textContent=draftCount;$("draftHint").textContent=draftCount?"Pending intake only":"No draft file found yet";
  $("metadataRate").textContent=pct(total-missingFields,total)+"%"; 
- $("languageStats").innerHTML=langs.map(language=>'<div class="langrow"><div class="langname">'+(language==="khmer"?"Khmer":"English")+'</div><div class="langcell"><b>'+(instLang[language]||0)+'</b><span>Training</span></div><div class="langcell"><b>'+(benchLang[language]||0)+'</b><span>Benchmark</span></div></div>').join("")+'<div class="hint">Training split: '+pct(instLang.khmer||0,total)+'% Khmer / '+pct(instLang.english||0,total)+'% English. Balance alone does not measure language quality.</div>';
+ $("languageStats").innerHTML=langs.map(language=>'<div class="langrow"><div class="langname">'+(language==="khmer"?"Khmer":"English")+'</div><div class="langcell"><b>'+(instLang[language]||0)+'</b><span>Training</span></div><div class="langcell"><b>'+(benchLang[language]||0)+'</b><span>Benchmark</span></div></div>').join("")+'<div class="hint">Instruction balance: '+pct(instLang.khmer||0,total)+'% Khmer / '+pct(instLang.english||0,total)+'% English. Balance alone does not measure language quality.</div>';
  $("instructionCategories").textContent=Object.keys(instCategory).length+" categories";$("benchmarkCategories").textContent=Object.keys(benchCategory).length+" categories";
  const languageCategoryBars={};
  langs.forEach(language=>Object.entries(instCategoryByLanguage[language]).forEach(([category,value])=>{
