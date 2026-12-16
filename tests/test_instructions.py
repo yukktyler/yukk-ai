@@ -239,3 +239,18 @@ def test_training_preparation_rejects_invalid_review_timestamp(tmp_path):
     write_jsonl(manifest, rows)
     with pytest.raises(ValueError, match="ISO-8601"):
         prepare_instructions(manifest, tmp_path / "out")
+
+
+def test_training_preparation_rejects_timezone_naive_review_timestamp(tmp_path):
+    manifest = tmp_path / "data" / "instructions.jsonl"
+    rows = [
+        {**example("kh1", "khmer", "សួស្តី", "ជំរាបសួរ"), "source": "source-a"},
+        {**example("en1", "english", "Hello", "Hi"), "source": "source-a"},
+        {**example("kh2", "khmer", "អរគុណ", "មិនអីទេ"), "source": "source-b"},
+        {**example("en2", "english", "Thanks", "Welcome"), "source": "source-b"},
+    ]
+    rows[0]["reviewed_at"] = "2026-01-01T00:00:00"
+    write_jsonl(manifest, rows)
+    with pytest.raises(ValueError, match="must include a timezone"):
+        prepare_instructions(manifest, tmp_path / "out")
+    assert not (tmp_path / "out" / "train.jsonl").exists()
