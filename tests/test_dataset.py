@@ -33,9 +33,11 @@ def test_prepare_dataset_splits_documents_by_language(tmp_path):
             })
     manifest = make_manifest(root, docs)
     report = prepare_dataset(manifest, root / "data/processed", seed=7)
-    assert report["split_method"] == "source_group_document_level"
+    assert report["split_method"] == "global_source_group"
     assert report["train"]["by_language"] == {"english": 1, "khmer": 1}
     assert report["validation"]["by_language"] == {"english": 1, "khmer": 1}
+    assert report["source_group_overlap_count"] == 0
+    assert report["actual_validation_ratio"] == 0.5
     train = (root / "data/processed/train.txt").read_text(encoding="utf-8")
     val = (root / "data/processed/validation.txt").read_text(encoding="utf-8")
     assert not any(line and line in val for line in train.splitlines())
@@ -158,3 +160,18 @@ def test_same_cross_language_source_never_crosses_splits():
     assert {doc.source for doc in train}.isdisjoint({doc.source for doc in validation})
     assert {doc.language for doc in train} == {"khmer", "english"}
     assert {doc.language for doc in validation} == {"khmer", "english"}
+
+
+def test_split_normalizes_source_group_whitespace_and_case():
+    from yukk_ai.dataset import PreparedDocument
+
+    docs = [
+        PreparedDocument("kh-a", "khmer", "សួស្តី", "1", "Project Dataset V1", "CC0"),
+        PreparedDocument("en-a", "english", "Hello", "2", " project   dataset v1 ", "CC0"),
+        PreparedDocument("kh-b", "khmer", "ជំរាបសួរ", "3", "Project Dataset V2", "CC0"),
+        PreparedDocument("en-b", "english", "Hi", "4", "project dataset v2", "CC0"),
+    ]
+    train, validation = split_documents(docs, validation_ratio=0.25, seed=13)
+    train_sources = {doc.source.casefold().split()[0] + " " + doc.source.casefold().split()[-1] for doc in train}
+    validation_sources = {doc.source.casefold().split()[0] + " " + doc.source.casefold().split()[-1] for doc in validation}
+    assert train_sources.isdisjoint(validation_sources)
