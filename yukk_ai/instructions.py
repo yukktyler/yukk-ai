@@ -151,9 +151,13 @@ def _require_approved_review_evidence(manifest_path: str | Path) -> None:
         if not isinstance(reviewed_at, str) or not reviewed_at.strip():
             raise ValueError(f"Line {line_number}: approved training data requires reviewed_at evidence.")
         try:
-            datetime.fromisoformat(reviewed_at.strip().replace("Z", "+00:00"))
+            parsed = datetime.fromisoformat(reviewed_at.strip().replace("Z", "+00:00"))
         except ValueError as exc:
             raise ValueError(f"Line {line_number}: reviewed_at must be a valid ISO-8601 timestamp.") from exc
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ValueError(
+                f"Line {line_number}: reviewed_at must include a timezone (for example, a trailing Z)."
+            )
 
 
 def prepare_instructions(manifest_path, output_dir, validation_ratio=0.1, seed=42):
