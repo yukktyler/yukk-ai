@@ -16,7 +16,7 @@ YUKK AI is an in-development, locally owned research project for Khmer and Engli
 - Runtime: generative inference remains disabled by default. The app uses the retrieval preview until a future checkpoint demonstrates meaningful capability.
 - Interpretation: successful execution proves the pipeline ran; it does not prove useful language ability. The tiny corpus is insufficient for broad generalization.
 
-## Training pipeline updates (13 December 2026)
+## Unicode tokenizer regression coverage (17 December 2026)\n\nThe test suite now checks canonical-equivalence behavior for NFC/NFD input, Khmer and English round trips, unknown-code-point handling, and serialization compatibility for the stable Unicode code-point v3 tokenizer. These tests protect text handling; they do not measure language understanding or generation quality.\n\n## Training pipeline updates (13 December 2026)
 
 The current development pipeline now uses validation-loss-driven `ReduceLROnPlateau` scheduling and early stopping in both base pretraining and response-only SFT. Pretraining checkpoints preserve model, optimizer, scheduler, data fingerprints, and early-stopping progress so interrupted runs can resume against the exact same train/validation files. The CPU smoke test exercises a synthetic-data run, verifies that a stalled validation metric triggers learning-rate reduction and early stopping, resumes from the saved state, then runs SFT and generation. These are pipeline correctness checks only; they do not change the reported 0/28 benchmark result or establish model quality.
 
