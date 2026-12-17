@@ -38,7 +38,7 @@ Instruction records retain the required fields:
 After actual human review, add:
 - review_status: approved or pending
 - reviewer: human reviewer identifier/name
-- reviewed_at: ISO date
+- reviewed_at: full ISO-8601 timestamp with an explicit timezone
 - optional review_notes
 
 Benchmark records retain:
