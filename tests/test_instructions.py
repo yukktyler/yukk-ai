@@ -256,3 +256,21 @@ def test_training_preparation_rejects_timezone_naive_review_timestamp(tmp_path):
     with pytest.raises(ValueError, match="must include a timezone"):
         prepare_instructions(manifest, tmp_path / "out")
     assert not (tmp_path / "out" / "train.jsonl").exists()
+
+
+def test_training_preparation_accepts_explicit_utc_offset(tmp_path):
+    manifest = tmp_path / "data" / "instructions.jsonl"
+    rows = [
+        {**example("kh1", "khmer", "សួស្តី", "ជំរាបសួរ"), "source": "source-a"},
+        {**example("en1", "english", "Hello", "Hi"), "source": "source-a"},
+        {**example("kh2", "khmer", "អរគុណ", "មិនអីទេ"), "source": "source-b"},
+        {**example("en2", "english", "Thanks", "Welcome"), "source": "source-b"},
+    ]
+    rows[0]["reviewed_at"] = "2026-01-01T05:30:00+05:30"
+    write_jsonl(manifest, rows)
+
+    report = prepare_instructions(manifest, tmp_path / "out")
+
+    assert report["train_examples"] + report["validation_examples"] == 4
+    assert (tmp_path / "out" / "train.jsonl").exists()
+    assert (tmp_path / "out" / "validation.jsonl").exists()
