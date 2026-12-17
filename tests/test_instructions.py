@@ -208,9 +208,11 @@ def test_training_preparation_rejects_pending_examples(tmp_path):
     ]
     rows[0]["review_status"] = "pending"
     write_jsonl(manifest, rows)
+    output_dir = tmp_path / "out"
     with pytest.raises(ValueError, match="review_status=approved"):
-        prepare_instructions(manifest, tmp_path / "out")
-    assert not (tmp_path / "out" / "train.jsonl").exists()
+        prepare_instructions(manifest, output_dir)
+    # A failed preflight must not create even an empty training output directory.
+    assert not output_dir.exists()
 
 
 def test_training_preparation_requires_reviewer_evidence(tmp_path):
