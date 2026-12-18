@@ -25,6 +25,26 @@ A report with no flags is not proof of independence. A flagged report is not pro
 of contamination. Always preserve the benchmark version and record any approved
 changes before comparing model runs.
 
+## Reading evaluation metrics
+
+Run the frozen benchmark evaluator with:
+
+```bash
+python evaluate_benchmark.py --checkpoint checkpoints/yukk_sft_best.pt
+```
+
+The summary reports separate groups for each language, each category, each
+`review:<status>` group, and `overall`. The overall group includes every case
+passed to the evaluator; it is not a substitute for inspecting review status.
+Check `review:approved`, `review:pending`, and `review:unspecified` separately
+before interpreting a result. Exact match is the strict pass metric.
+Unicode-normalized exact match and character F1 are diagnostics, not semantic
+correctness measures. Empty-output counts/rates are reported to make silent or
+empty generations visible. An empty input to the summary helper yields an empty
+summary rather than fabricated zero-denominator metrics.
+
+Review metadata is not proof that a human review actually occurred. Never change
+a pending record to approved merely to make an evaluation or training gate pass.
 
 ## Training gate behavior
 
