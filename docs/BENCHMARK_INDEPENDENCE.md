@@ -43,6 +43,10 @@ correctness measures. Empty-output counts/rates are reported to make silent or
 empty generations visible. An empty input to the summary helper yields an empty
 summary rather than fabricated zero-denominator metrics.
 
+The JSONL loader skips blank lines but reports malformed JSON and non-object rows
+with their source line number. This makes data-format failures easier to locate
+without silently skipping invalid records.
+
 Review metadata is not proof that a human review actually occurred. Never change
 a pending record to approved merely to make an evaluation or training gate pass.
 
