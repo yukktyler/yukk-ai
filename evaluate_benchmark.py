@@ -38,8 +38,15 @@ def load_cases(path):
     for line_no, line in enumerate(Path(path).read_text(encoding="utf-8").splitlines(), 1):
         if not line.strip():
             continue
-        row = json.loads(line)
+        try:
+            row = json.loads(line)
+        except json.JSONDecodeError as exc:
+            raise ValueError(
+                f"Line {line_no}: invalid JSON ({exc.msg} at column {exc.colno})."
+            ) from exc
         required = ("id", "language", "prompt", "expected", "category")
+        if not isinstance(row, dict):
+            raise ValueError(f"Line {line_no}: each benchmark row must be a JSON object.")
         if any(not isinstance(row.get(key), str) or not row[key].strip() for key in required):
             raise ValueError(f"Line {line_no}: required fields must be non-empty strings.")
         if row["language"] not in {"khmer", "english"}:
@@ -102,7 +109,7 @@ def summarize(results):
             "normalized_exact_accuracy": sum(int(row["normalized_exact_match"]) for row in rows) / len(rows),
             "mean_character_f1": round(sum(row["character_f1"] for row in rows) / len(rows), 6),
             "empty_outputs": sum(int(row["empty_output"]) for row in rows),
-            "empty_output_rate": sum(int(row["empty_output"]) for row in rows) / len(rows),
+            "empty_output_rate": sum(int(row["empty_output"] for row in rows) / len(rows),
         }
         for key, rows in sorted(groups.items())
     }
