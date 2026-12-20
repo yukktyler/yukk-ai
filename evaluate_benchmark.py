@@ -109,7 +109,7 @@ def summarize(results):
             "normalized_exact_accuracy": sum(int(row["normalized_exact_match"]) for row in rows) / len(rows),
             "mean_character_f1": round(sum(row["character_f1"] for row in rows) / len(rows), 6),
             "empty_outputs": sum(int(row["empty_output"]) for row in rows),
-            "empty_output_rate": sum(int(row["empty_output"] for row in rows) / len(rows),
+            "empty_output_rate": sum(int(row["empty_output"]) for row in rows) / len(rows),
         }
         for key, rows in sorted(groups.items())
     }
