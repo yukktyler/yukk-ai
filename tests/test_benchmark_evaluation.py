@@ -1,4 +1,6 @@
-from evaluate_benchmark import summarize
+import pytest
+
+from evaluate_benchmark import load_cases, summarize
 
 
 def result(language, status, *, passed=False, normalized=False, f1=0.0, empty=False):
@@ -37,3 +39,19 @@ def test_summary_keeps_language_and_review_status_groups_separate():
 
 def test_summary_empty_input_is_empty():
     assert summarize([]) == {}
+
+
+def test_load_cases_reports_malformed_json_line_number(tmp_path):
+    path = tmp_path / "benchmark.jsonl"
+    path.write_text('{"id":"valid"}\n\n{"id": nope}\n', encoding="utf-8")
+
+    with pytest.raises(ValueError, match=r"Line 3: invalid JSON"):
+        load_cases(path)
+
+
+def test_load_cases_rejects_non_object_rows_with_line_number(tmp_path):
+    path = tmp_path / "benchmark.jsonl"
+    path.write_text('[]\n', encoding="utf-8")
+
+    with pytest.raises(ValueError, match=r"Line 1: each benchmark row"):
+        load_cases(path)
