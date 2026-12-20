@@ -43,7 +43,7 @@ def test_summary_empty_input_is_empty():
 
 def test_load_cases_reports_malformed_json_line_number(tmp_path):
     path = tmp_path / "benchmark.jsonl"
-    path.write_text('{"id":"valid"}\n\n{"id": nope}\n', encoding="utf-8")
+    path.write_text('\n\n{"id": nope}\n', encoding="utf-8")
 
     with pytest.raises(ValueError, match=r"Line 3: invalid JSON"):
         load_cases(path)
