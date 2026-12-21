@@ -44,8 +44,11 @@ empty generations visible. An empty input to the summary helper yields an empty
 summary rather than fabricated zero-denominator metrics.
 
 The JSONL loader skips blank lines but reports malformed JSON and non-object rows
-with their source line number. This makes data-format failures easier to locate
-without silently skipping invalid records.
+with their source line number. It also validates the optional `review_status` field
+against `approved`, `pending`, `rejected`, and `unspecified`; a missing field is
+reported as `unspecified` during evaluation. Unknown status values fail closed
+instead of creating an unexpected review group. These checks validate structure,
+not whether a human review genuinely occurred.
 
 Review metadata is not proof that a human review actually occurred. Never change
 a pending record to approved merely to make an evaluation or training gate pass.
