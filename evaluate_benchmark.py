@@ -52,9 +52,10 @@ def load_cases(path):
         if row["language"] not in {"khmer", "english"}:
             raise ValueError(f"Line {line_no}: language must be khmer or english.")
         review_status = row.get("review_status", "unspecified")
-        if review_status not in {"approved", "pending", "rejected", "unspecified"}:
+        allowed_statuses = {"approved", "pending", "rejected", "unspecified"}
+        if not isinstance(review_status, str) or review_status not in allowed_statuses:
             raise ValueError(
-                f"Line {line_no}: review_status must be approved, pending, rejected, or unspecified."
+                f"Line {line_no}: review_status must be a string: approved, pending, rejected, or unspecified."
             )
         if row["id"] in seen:
             raise ValueError(f"Line {line_no}: duplicate benchmark id {row['id']!r}.")
