@@ -67,7 +67,7 @@ def test_load_cases_rejects_non_string_review_status_with_line_number(tmp_path, 
         "category": "translation",
         "review_status": status,
     }
-    path.write_text(json.dumps(row, ensure_ascii=False) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
 
     with pytest.raises(ValueError, match=r"Line 1: review_status must be a string"):
         load_cases(path)
@@ -84,6 +84,6 @@ def test_load_cases_accepts_documented_review_statuses(tmp_path, status):
         "category": "translation",
         "review_status": status,
     }
-    path.write_text(json.dumps(row, ensure_ascii=False) + "\\n", encoding="utf-8")
+    path.write_text(json.dumps(row, ensure_ascii=False) + "\n", encoding="utf-8")
 
     assert load_cases(path)[0]["review_status"] == status
