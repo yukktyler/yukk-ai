@@ -55,3 +55,35 @@ def test_load_cases_rejects_non_object_rows_with_line_number(tmp_path):
 
     with pytest.raises(ValueError, match=r"Line 1: each benchmark row"):
         load_cases(path)
+
+@pytest.mark.parametrize("status", [None, 7, [], {}, True])
+def test_load_cases_rejects_non_string_review_status_with_line_number(tmp_path, status):
+    path = tmp_path / "benchmark.jsonl"
+    row = {
+        "id": "case-1",
+        "language": "khmer",
+        "prompt": "សួស្តី",
+        "expected": "Hello",
+        "category": "translation",
+        "review_status": status,
+    }
+    path.write_text(json.dumps(row, ensure_ascii=False) + "\\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match=r"Line 1: review_status must be a string"):
+        load_cases(path)
+
+
+@pytest.mark.parametrize("status", ["approved", "pending", "rejected", "unspecified"])
+def test_load_cases_accepts_documented_review_statuses(tmp_path, status):
+    path = tmp_path / "benchmark.jsonl"
+    row = {
+        "id": "case-1",
+        "language": "khmer",
+        "prompt": "សួស្តី",
+        "expected": "Hello",
+        "category": "translation",
+        "review_status": status,
+    }
+    path.write_text(json.dumps(row, ensure_ascii=False) + "\\n", encoding="utf-8")
+
+    assert load_cases(path)[0]["review_status"] == status
