@@ -1,3 +1,4 @@
+import json
 import pytest
 
 from evaluate_benchmark import load_cases, summarize
