@@ -50,7 +50,9 @@ field is reported as `unspecified` during evaluation. Non-string values (includi
 null, numbers, arrays, and objects) and unknown strings fail closed with a
 line-numbered validation error instead of raising an incidental type error or
 creating an unexpected review group. These checks validate structure, not whether
-a human review genuinely occurred.
+a human review genuinely occurred. Regression tests cover null, numeric, boolean,
+array, and object values, as well as every documented string status, so malformed
+metadata fails with a source line number instead of an incidental exception.
 
 Review metadata is not proof that a human review actually occurred. Never change
 a pending record to approved merely to make an evaluation or training gate pass.
