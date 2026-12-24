@@ -60,7 +60,7 @@ def test_load_cases_rejects_unknown_review_status_with_line_number(tmp_path):
     path = tmp_path / "benchmark.jsonl"
     path.write_text(
         '{"id":"b01","language":"english","prompt":"Hi","expected":"Hello",'
-        '"category":"writing","review_status":"approve"}\\n',
+        '"category":"writing","review_status":"approve"}\n',
         encoding="utf-8",
     )
 
@@ -72,7 +72,7 @@ def test_load_cases_accepts_missing_review_status_as_unspecified(tmp_path):
     path = tmp_path / "benchmark.jsonl"
     path.write_text(
         '{"id":"b01","language":"khmer","prompt":"សួស្តី",'
-        '"expected":"ជំរាបសួរ","category":"writing"}\\n',
+        '"expected":"ជំរាបសួរ","category":"writing"}\n',
         encoding="utf-8",
     )
 
