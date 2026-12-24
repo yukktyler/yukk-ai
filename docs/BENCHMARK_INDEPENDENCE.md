@@ -67,3 +67,8 @@ genuinely independent, record the rationale in the review notes and adjust the
 audit threshold only with a documented reason. Do not simply delete flags or
 mark a case approved to bypass the gate. Once the report has no unresolved
 candidates, the training workflow can proceed.
+
+The review-status loader regression tests write actual JSONL line terminators. Keep
+fixture strings as newline escapes in Python source (`\\n`), not escaped literal
+backslash-plus-`n` text (`\\\\n`); the latter makes a valid JSON object appear to
+have trailing data and tests the wrong parser behavior.
