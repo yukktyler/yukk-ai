@@ -63,3 +63,15 @@ Default minimum targets are 20 instruction examples per language, 10 benchmark
 cases per language, and 4 benchmark categories. These are initial project gates,
 not scientifically validated sample-size guarantees. Passing them does not prove
 model capability.
+
+
+## Review-status structure validation
+
+The dataset audit accepts only the string values `approved`, `pending`,
+`rejected`, and `unspecified` for an optional `review_status` field in both
+instruction and benchmark JSONL. A missing field is treated as `unspecified`.
+Null, numbers, booleans, arrays, objects, and unknown strings fail the structural
+audit with the dataset name and source line number. This prevents malformed values
+from being silently counted as ordinary pending review. Valid `pending` and
+`unspecified` records remain not-ready; validation never approves records or
+changes their review metadata.
