@@ -202,3 +202,39 @@ def test_category_report_keeps_language_distributions_separate(tmp_path):
     assert report["instruction_category_coverage_by_language"] == {
         "english": 2, "khmer": 2
     }
+
+
+@pytest.mark.parametrize("status", [None, 7, [], {}, True, "unknown"])
+def test_audit_rejects_malformed_benchmark_review_status(tmp_path, status):
+    instructions = tmp_path / "instructions.jsonl"
+    benchmark_file = tmp_path / "benchmark.jsonl"
+    write_jsonl(instructions, [
+        instruction("kh1", "khmer", "សួស្តី", "ជំរាបសួរ"),
+        instruction("kh2", "khmer", "អរគុណ", "មិនអីទេ"),
+        instruction("en1", "english", "Hello", "Hi"),
+        instruction("en2", "english", "Thanks", "Welcome"),
+    ])
+    row = benchmark("b1", "khmer", "សំណួរ", "ចម្លើយ", "translation")
+    row["review_status"] = status
+    write_jsonl(benchmark_file, [row])
+
+    with pytest.raises(ValueError, match=r"Benchmark line 1: review_status must be a string"):
+        audit_dataset(instructions, benchmark_file, 2, 1, 1)
+
+
+@pytest.mark.parametrize("status", ["approved", "pending", "rejected", "unspecified"])
+def test_audit_accepts_documented_benchmark_review_statuses(tmp_path, status):
+    instructions = tmp_path / "instructions.jsonl"
+    benchmark_file = tmp_path / "benchmark.jsonl"
+    write_jsonl(instructions, [
+        instruction("kh1", "khmer", "សួស្តី", "ជំរាបសួរ"),
+        instruction("kh2", "khmer", "អរគុណ", "មិនអីទេ"),
+        instruction("en1", "english", "Hello", "Hi"),
+        instruction("en2", "english", "Thanks", "Welcome"),
+    ])
+    row = benchmark("b1", "khmer", "សំណួរ", "ចម្លើយ", "translation")
+    row["review_status"] = status
+    write_jsonl(benchmark_file, [row])
+
+    report = audit_dataset(instructions, benchmark_file, 2, 1, 1)
+    assert report["unverified_benchmark_cases"] == (0 if status == "approved" else 1)
