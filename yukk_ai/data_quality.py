@@ -18,6 +18,21 @@ def _normalise(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip().casefold()
 
 
+
+
+_ALLOWED_REVIEW_STATUSES = {"approved", "pending", "rejected", "unspecified"}
+
+
+def _validate_review_status(row: dict, line_number: int, dataset: str) -> None:
+    """Reject malformed review metadata instead of silently treating it as pending."""
+    status = row.get("review_status", "unspecified")
+    if not isinstance(status, str) or status not in _ALLOWED_REVIEW_STATUSES:
+        allowed = ", ".join(sorted(_ALLOWED_REVIEW_STATUSES))
+        raise ValueError(
+            f"{dataset} line {line_number}: review_status must be a string: {allowed}."
+        )
+
+
 def _load_benchmark(path: str | Path) -> list[dict[str, str]]:
     cases = []
     seen_ids = set()
@@ -36,6 +51,7 @@ def _load_benchmark(path: str | Path) -> list[dict[str, str]]:
             raise ValueError(f"Benchmark line {line_number}: required fields must be non-empty strings.")
         if row["language"] not in {"khmer", "english"}:
             raise ValueError(f"Benchmark line {line_number}: unsupported language.")
+        _validate_review_status(row, line_number, "Benchmark")
         if row["id"] in seen_ids:
             raise ValueError(f"Benchmark line {line_number}: duplicate id {row['id']!r}.")
         prompt = _normalise(row["prompt"])
@@ -104,9 +120,10 @@ def audit_dataset(
         )
 
     instruction_review_status = {}
-    for line in Path(instruction_path).read_text(encoding="utf-8").splitlines():
+    for line_number, line in enumerate(Path(instruction_path).read_text(encoding="utf-8").splitlines(), 1):
         if line.strip():
             raw = json.loads(line)
+            _validate_review_status(raw, line_number, "Instruction")
             instruction_review_status[raw["id"]] = raw.get("review_status")
     instruction_rows = [json.loads(line) for line in Path(instruction_path).read_text(encoding="utf-8").splitlines() if line.strip()]
     benchmark_rows = [json.loads(line) for line in Path(benchmark_path).read_text(encoding="utf-8").splitlines() if line.strip()]
