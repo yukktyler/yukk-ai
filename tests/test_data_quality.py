@@ -238,3 +238,43 @@ def test_audit_accepts_documented_benchmark_review_statuses(tmp_path, status):
 
     report = audit_dataset(instructions, benchmark_file, 2, 1, 1)
     assert report["unverified_benchmark_cases"] == (0 if status == "approved" else 1)
+
+
+@pytest.mark.parametrize("status", [None, 7, [], {}, True, "unknown", ""])
+def test_audit_rejects_malformed_instruction_review_status(tmp_path, status):
+    instructions = tmp_path / "instructions.jsonl"
+    benchmark_file = tmp_path / "benchmark.jsonl"
+    row = instruction("bad-review", "khmer", "សំណួរ", "ចម្លើយ")
+    row["review_status"] = status
+    write_jsonl(instructions, [
+        row,
+        instruction("kh2", "khmer", "អរគុណ", "មិនអីទេ"),
+        instruction("en1", "english", "Hello", "Hi"),
+        instruction("en2", "english", "Thanks", "Welcome"),
+    ])
+    write_jsonl(benchmark_file, [
+        benchmark("b1", "khmer", "សំណួរ", "ចម្លើយ", "translation")
+    ])
+
+    with pytest.raises(ValueError, match=r"Instruction line 1: review_status must be a string"):
+        audit_dataset(instructions, benchmark_file, 2, 1, 1)
+
+
+@pytest.mark.parametrize("status", ["approved", "pending", "rejected", "unspecified"])
+def test_audit_accepts_documented_instruction_review_statuses(tmp_path, status):
+    instructions = tmp_path / "instructions.jsonl"
+    benchmark_file = tmp_path / "benchmark.jsonl"
+    row = instruction("kh1", "khmer", "សួស្តី", "ជំរាបសួរ")
+    row["review_status"] = status
+    write_jsonl(instructions, [
+        row,
+        instruction("kh2", "khmer", "អរគុណ", "មិនអីទេ"),
+        instruction("en1", "english", "Hello", "Hi"),
+        instruction("en2", "english", "Thanks", "Welcome"),
+    ])
+    write_jsonl(benchmark_file, [
+        benchmark("b1", "khmer", "សំណួរ", "ចម្លើយ", "translation")
+    ])
+
+    report = audit_dataset(instructions, benchmark_file, 2, 1, 1)
+    assert report["pending_instruction_reviews"] == (0 if status == "approved" else 4)
