@@ -75,3 +75,13 @@ audit with the dataset name and source line number. This prevents malformed valu
 from being silently counted as ordinary pending review. Valid `pending` and
 `unspecified` records remain not-ready; validation never approves records or
 changes their review metadata.
+
+
+## Instruction review-status regression coverage
+
+The audit regression suite also exercises instruction JSONL independently from
+benchmark JSONL. It rejects null, empty, numeric, boolean, array, object, and
+unknown-string instruction review statuses with the instruction dataset name and
+source line number. It accepts each documented status string without changing the
+record. Missing review status remains equivalent to `unspecified`; none of these
+structural tests authenticates a reviewer or grants approval.
