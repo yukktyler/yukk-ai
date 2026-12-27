@@ -264,17 +264,17 @@ def test_audit_rejects_malformed_instruction_review_status(tmp_path, status):
 def test_audit_accepts_documented_instruction_review_statuses(tmp_path, status):
     instructions = tmp_path / "instructions.jsonl"
     benchmark_file = tmp_path / "benchmark.jsonl"
-    row = instruction("kh1", "khmer", "សួស្តី", "ជំរាបសួរ")
+    row = instruction("kh1", "khmer", "សួស្តី", "ជំរាបសួរ", approved=True)
     row["review_status"] = status
     write_jsonl(instructions, [
         row,
-        instruction("kh2", "khmer", "អរគុណ", "មិនអីទេ"),
-        instruction("en1", "english", "Hello", "Hi"),
-        instruction("en2", "english", "Thanks", "Welcome"),
+        instruction("kh2", "khmer", "អរគុណ", "មិនអីទេ", approved=True),
+        instruction("en1", "english", "Hello", "Hi", approved=True),
+        instruction("en2", "english", "Thanks", "Welcome", approved=True),
     ])
     write_jsonl(benchmark_file, [
         benchmark("b1", "khmer", "សំណួរ", "ចម្លើយ", "translation")
     ])
 
     report = audit_dataset(instructions, benchmark_file, 2, 1, 1)
-    assert report["pending_instruction_reviews"] == (0 if status == "approved" else 4)
+    assert report["pending_instruction_reviews"] == (0 if status == "approved" else 1)
