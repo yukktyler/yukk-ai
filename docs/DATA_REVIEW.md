@@ -85,3 +85,12 @@ unknown-string instruction review statuses with the instruction dataset name and
 source line number. It accepts each documented status string without changing the
 record. Missing review status remains equivalent to `unspecified`; none of these
 structural tests authenticates a reviewer or grants approval.
+
+
+## Review-status count regression fixture
+
+The instruction review-status tests keep the other fixture rows explicitly approved
+with reviewer metadata. This isolates the single row under test: an approved status
+contributes zero pending reviews, while pending, rejected, or unspecified contributes
+exactly one. The fixture avoids counting unrelated default-unspecified rows as part of
+the status assertion.
